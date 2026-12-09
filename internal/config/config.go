@@ -50,16 +50,25 @@ type Config struct {
 	SeniorYears    int      `yaml:"senior_years"`    // minimum years: implies senior; a lower stated minimum is excluded
 	PreferredYears int      `yaml:"preferred_years"` // years that rank a role higher
 
-	Stacks          map[string]string `yaml:"stacks"` // stack key -> regex
-	TargetStacks    []string          `yaml:"target_stacks"`
-	StackNoise      []string          `yaml:"stack_noise"` // phrases removed before stack matching ("go to", "go live")
-	PlatformSignals map[string]string `yaml:"platform_signals"`
-	SeniorSignals   map[string]string `yaml:"senior_signals"`
+	Stacks          map[string]string  `yaml:"stacks"` // stack key -> regex
+	TargetStacks    []string           `yaml:"target_stacks"`
+	StackNoise      []string           `yaml:"stack_noise"` // phrases removed before stack matching ("go to", "go live")
+	PlatformSignals map[string]string  `yaml:"platform_signals"`
+	SeniorSignals   map[string]string  `yaml:"senior_signals"`
+	TierHints       map[string]string  `yaml:"tier_hints"`    // own_product|international|consulting|equity|equity_all -> regex
+	ScopeSignals    map[string]string  `yaml:"scope_signals"` // rebuild|scale|standards|ic_track|maintenance -> regex
+	ScopeWeights    map[string]float64 `yaml:"scope_weights"` // scope signal -> share of the scope sub-score (maintenance is negative)
+
+	// Tier thresholds: yearly salary midpoint that opens Tier 3 / Tier 2 (market medians).
+	Tier3Salary float64 `yaml:"tier3_salary"`
+	Tier2Salary float64 `yaml:"tier2_salary"`
 
 	Industries     map[string]float64 `yaml:"industries"`
 	CompanyWeights map[string]float64 `yaml:"company_weights"`
 	RoleWeights    map[string]float64 `yaml:"role_weights"`
 	PassThreshold  float64            `yaml:"pass_threshold"`
+	TierScores     map[string]float64 `yaml:"tier_scores"`            // tier -> sub-score (0..1) in company and role scores
+	TierThresholds map[string]float64 `yaml:"pass_threshold_by_tier"` // tier -> company score needed for outreach; missing = pass_threshold
 	ReassessDays   int                `yaml:"reassess_days"`
 	DailyTarget    int                `yaml:"daily_target"`
 	MaxContacts    int                `yaml:"max_contacts"`
@@ -97,9 +106,14 @@ func Load(dir, market string) (*Config, error) {
 	c.Stacks = mergeMap(global.Stacks, c.Stacks)
 	c.PlatformSignals = mergeMap(global.PlatformSignals, c.PlatformSignals)
 	c.SeniorSignals = mergeMap(global.SeniorSignals, c.SeniorSignals)
+	c.TierHints = mergeMap(global.TierHints, c.TierHints)
+	c.ScopeSignals = mergeMap(global.ScopeSignals, c.ScopeSignals)
+	c.ScopeWeights = mergeMap(global.ScopeWeights, c.ScopeWeights)
 	c.Industries = mergeMap(global.Industries, c.Industries)
 	c.CompanyWeights = mergeMap(global.CompanyWeights, c.CompanyWeights)
 	c.RoleWeights = mergeMap(global.RoleWeights, c.RoleWeights)
+	c.TierScores = mergeMap(global.TierScores, c.TierScores)
+	c.TierThresholds = mergeMap(global.TierThresholds, c.TierThresholds)
 	if c.Market == "" {
 		c.Market = market
 	}

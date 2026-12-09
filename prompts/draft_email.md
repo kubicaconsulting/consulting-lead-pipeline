@@ -24,4 +24,6 @@ Write in the market profile's `outreach_lang` (English for `es`).
 | The contact is CTO or VP Engineering at a company under 200 people | Lead |
 | Anything else | Senior |
 
+**Never mention money.** No salary, range, day rate, expectation or current pay, even if the ad states one. Numbers come later, once someone with authority to hire has said they want him.
+
 Style: write like a person. No dashes as connectors, no "not X but Y" contrasts, no lists of three for rhythm, no "I hope this finds you well", no exclamation marks.

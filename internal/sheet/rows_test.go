@@ -52,3 +52,24 @@ func col(cols []string, name string) int {
 	}
 	return -1
 }
+
+func TestTierColumnsGoAfterNotes(t *testing.T) {
+	// New columns are appended so existing dashboard formulas keep their letters.
+	if CompanyColumns[18] != "notes" || CompanyColumns[19] != "tier" || CompanyColumns[20] != "tier_basis" {
+		t.Errorf("company columns = %v", CompanyColumns)
+	}
+	if LeadColumns[15] != "notes" || LeadColumns[16] != "tier" {
+		t.Errorf("lead columns = %v", LeadColumns)
+	}
+}
+
+func TestRowsCarryTier(t *testing.T) {
+	c := CompanyRows([]model.Scored{{A: model.Assessment{Company: "Acme"}, Tier: "2", TierBasis: "signals"}}, day)
+	if c[0][col(CompanyColumns, "tier")] != "2" || c[0][col(CompanyColumns, "tier_basis")] != "signals" {
+		t.Errorf("company row = %v", c[0])
+	}
+	l := LeadRows([]model.GateResult{{Job: model.Job{Company: "Acme"}, Tier: "3"}}, []float64{50})
+	if l[0][col(LeadColumns, "tier")] != "3" {
+		t.Errorf("lead row = %v", l[0])
+	}
+}

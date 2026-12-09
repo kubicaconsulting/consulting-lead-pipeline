@@ -153,3 +153,90 @@ func TestMinimumOnlySalaryNotExcluded(t *testing.T) {
 		t.Errorf("text min-only: pass=%v reasons=%v flags=%v", g.Pass, g.Reasons, g.Flags)
 	}
 }
+
+func TestJobSalaryAloneGivesTier2(t *testing.T) {
+	j := base()
+	j.SalaryText = "95.000€ - 110.000€ brutos/año"
+	g := one(t, j, nil)
+	if g.Tier != "2" || g.TierBasis != "auto 2: salary €102k" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobSalaryPlusGlobalSignalsGivesTier3(t *testing.T) {
+	j := base()
+	j.SalaryText = "95.000€ - 110.000€ brutos/año"
+	j.Desc += " Our product is used by customers in 40 countries. Stock options for senior engineers."
+	g := one(t, j, nil)
+	if g.Tier != "3" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobTierConsultancyIsTier1(t *testing.T) {
+	j := base()
+	j.Desc += " Somos una consultora tecnológica; trabajarás para nuestro cliente final del sector bancario."
+	g := one(t, j, nil)
+	if g.Tier != "1" || g.TierBasis != "auto 1: consultancy" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobTierFromAdSignals(t *testing.T) {
+	j := base()
+	j.Desc += " Our product is used by customers in 40 countries. Stock options for senior engineers."
+	g := one(t, j, nil)
+	if g.Tier != "2" || g.TierBasis != "auto 2: own product, international clients, equity for seniors" {
+		t.Errorf("tier=%q basis=%q hints=%v", g.Tier, g.TierBasis, g.X.TierHints)
+	}
+}
+
+func TestJobTierUnknownWithoutEvidence(t *testing.T) {
+	g := one(t, base(), nil)
+	if g.Tier != "unknown" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestHollowLeadTitleFlagged(t *testing.T) {
+	j := base()
+	j.Title = "Lead Backend Engineer"
+	j.Desc = "Maintain and extend existing features of our Go services, following established standards. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if !slices.Contains(g.Flags, "hollow_title") {
+		t.Errorf("flags=%v", g.Flags)
+	}
+}
+
+func TestLeadTitleWithSeniorScopeNotHollow(t *testing.T) {
+	j := base()
+	j.Title = "Lead Backend Engineer"
+	j.Desc = "Maintain and extend our Go services and own system design for the payments platform. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if slices.Contains(g.Flags, "hollow_title") {
+		t.Errorf("flags=%v", g.Flags)
+	}
+}
+
+func TestScopeSignalsExtracted(t *testing.T) {
+	j := base()
+	j.Desc = "Replace our monolith with event-driven services handling 40M events/day. You will define technical standards alongside our staff engineers. Hybrid, 2 days in office, Go."
+	g := one(t, j, nil)
+	for _, k := range []string{"rebuild", "scale", "standards", "ic_track"} {
+		if !slices.Contains(g.X.ScopeSignals, k) {
+			t.Errorf("missing %s in %v", k, g.X.ScopeSignals)
+		}
+	}
+	if slices.Contains(g.X.ScopeSignals, "maintenance") {
+		t.Errorf("unexpected maintenance in %v", g.X.ScopeSignals)
+	}
+}
+
+func TestMaintenanceScopeSignal(t *testing.T) {
+	j := base()
+	j.Desc = "Maintain and extend existing features in Go. Fast-paced environment. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if !slices.Contains(g.X.ScopeSignals, "maintenance") || slices.Contains(g.X.ScopeSignals, "scale") {
+		t.Errorf("scope = %v", g.X.ScopeSignals)
+	}
+}
