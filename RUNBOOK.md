@@ -67,10 +67,18 @@ For each candidate, follow `prompts/assess_company.md` and append one `Assessmen
 Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Leads!A1` with `append_values`.
 
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
-- columns A–Q and T–U (`tier`, `tier_basis`);
+- columns A–Q and T–U (`tier`, `tier_basis`); leave V–W (rank formulas) as they are;
 - never touch R (`status`) or S (`notes`).
 
 **Manual tiers.** The `tier` column (T) is a dropdown Mossaab can change by hand. Before assessing a company already in the sheet, read its T and U cells. If T differs from the number after `auto` in U (for example T = `2`, U = `auto 1: …`), the tier was set by hand: copy T into the assessment's `tier_override` field. The score then uses that tier, and U becomes `manual; auto …`, so the override is kept on every later run. Never write a tier over a manual one by any other route.
+
+**Sort both tabs** after appending, so the best records come first. With `update_spreadsheet`, send one `sortRange` request per tab, on the data rows only (from row 2), every column:
+- Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (K, index 10) descending, then `status_rank` (W, index 22) descending.
+- Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (K, index 10) descending, then `status_rank` (S, index 18) descending.
+
+Send the sort as its own `update_spreadsheet` call, after the call that writes the rows: in the same batch the new rank formulas have not calculated yet, so the sort falls back to score order.
+
+Tier order is 3, 2, unknown, 1. Status order is interviewing, applied, watching, new, rejected, closed, so closed records sink within their tier and score.
 
 ## 6. Contacts and drafts
 

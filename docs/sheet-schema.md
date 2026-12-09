@@ -30,11 +30,14 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
 | tier_basis | The signals behind the computed tier: `auto 2: …`, `insufficient: …`, or `manual; auto 1: …` once you have overridden it |
 
-`tier` and `tier_basis` come after `notes` so the dashboard formulas keep their column letters.
+| tier_rank | Hidden. Formula: 4 for Tier 3, 3 for Tier 2, 2 for unknown, 1 for Tier 1 |
+| status_rank | Hidden. Formula: interviewing 6, applied 5, watching 4, new (or blank) 3, rejected 2, closed 1 |
+
+`tier` and `tier_basis` come after `notes` so the dashboard formulas keep their column letters. The tab is sorted after every run by tier_rank, then company_score, then status_rank, all descending.
 
 ## Leads
 
-`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`; `closed` when the ad is no longer online), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies).
+`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`; `closed` when the ad is no longer online), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies), tier_rank and status_rank (hidden sort keys, as on Companies). Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
 
 **Tier colours** (conditional formatting on Companies!T and Leads!Q): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
 

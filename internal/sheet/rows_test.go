@@ -73,3 +73,24 @@ func TestRowsCarryTier(t *testing.T) {
 		t.Errorf("lead row = %v", l[0])
 	}
 }
+
+func TestRankColumnsFollowTier(t *testing.T) {
+	// Hidden helper columns turn tier and status into numbers the sheet can sort on.
+	if CompanyColumns[21] != "tier_rank" || CompanyColumns[22] != "status_rank" {
+		t.Errorf("company columns = %v", CompanyColumns)
+	}
+	if LeadColumns[17] != "tier_rank" || LeadColumns[18] != "status_rank" {
+		t.Errorf("lead columns = %v", LeadColumns)
+	}
+	c := CompanyRows([]model.Scored{{A: model.Assessment{Company: "Acme"}, Tier: "3"}}, day)
+	if f, _ := c[0][21].(string); f != `=SWITCH(TO_TEXT(INDIRECT("T"&ROW())),"3",4,"2",3,"unknown",2,"1",1,0)` {
+		t.Errorf("company tier_rank = %v", c[0][21])
+	}
+	if f, _ := c[0][22].(string); f != statusRank("R") {
+		t.Errorf("company status_rank = %v", c[0][22])
+	}
+	l := LeadRows([]model.GateResult{{Job: model.Job{Company: "Acme"}, Tier: "2"}}, []float64{50})
+	if f, _ := l[0][17].(string); f != tierRank("Q") || l[0][18] != statusRank("O") {
+		t.Errorf("lead ranks = %v / %v", l[0][17], l[0][18])
+	}
+}
