@@ -68,5 +68,5 @@ Set up once (Google Sheets syntax). Formulas use whole columns, because appendin
 | B7 | `=COUNTIF(Contacts!I:I,"replied")` |
 | D1 / D2 | "By status" / `=IFERROR(QUERY(Companies!A:S,"select R, count(B) where B is not null group by R label R 'status', count(B) 'companies'",1),"no companies yet")` |
 | G1 / G2 | "Top companies, last 7 days" / `=IFERROR(SORT(FILTER({Companies!B:B,Companies!K:K,Companies!N:N},IF(ISNUMBER(Companies!Q:Q),Companies!Q:Q,IFERROR(DATEVALUE(Companies!Q:Q),0))>=TODAY()-7,ROW(Companies!B:B)>1),2,FALSE),"none yet")` |
-| D12 / D13 | "By tier" / `=IFERROR(QUERY(Companies!A:U,"select T, count(B), avg(K) where B is not null group by T label T 'tier', count(B) 'companies', avg(K) 'avg score'",1),"no tiers yet")` |
+| G4 / G5 | "Companies by tier" / `=IFERROR(QUERY(Companies!A:U,"select T, count(B), avg(K) where B is not null and T is not null group by T label T 'Tier', count(B) 'Companies', avg(K) 'Avg score'",1),"Tiers appear after the first tiered run")` |
 | G24 / G25 | "Recent runs" / `=IFERROR(SORT(FILTER('Run log'!A:L,'Run log'!A:A<>"",ROW('Run log'!A:A)>1),1,FALSE),"no runs yet")` |
