@@ -76,6 +76,8 @@ Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Le
 - Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (K, index 10) descending, then `status_rank` (W, index 22) descending.
 - Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (K, index 10) descending, then `status_rank` (S, index 18) descending.
 
+Send the sort as its own `update_spreadsheet` call, after the call that writes the rows: in the same batch the new rank formulas have not calculated yet, so the sort falls back to score order.
+
 Tier order is 3, 2, unknown, 1. Status order is interviewing, applied, watching, new, rejected, closed, so closed records sink within their tier and score.
 
 ## 6. Contacts and drafts
