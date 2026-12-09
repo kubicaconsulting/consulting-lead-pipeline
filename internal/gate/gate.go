@@ -115,7 +115,7 @@ func Run(jobs []model.Job, seen []model.SeenCompany, now time.Time, c *config.Co
 
 		t := tier.Classify(JobSignals(j, x), tier.Thresholds{Tier3Salary: c.Tier3Salary, Tier2Salary: c.Tier2Salary})
 		g.Tier, g.TierBasis = t.Tier, t.Basis
-		if hollowTitle(j, x, c) {
+		if hollowTitle(x) {
 			g.Flags = append(g.Flags, "hollow_title")
 		}
 
@@ -219,14 +219,6 @@ func JobSignals(j model.Job, x model.Extracted) tier.Signals {
 
 // hollowTitle: a lead-level title on a maintenance-only role with no seniority
 // signals in the ad (Lesson 2). It is a flag to check, not a gate.
-func hollowTitle(j model.Job, x model.Extracted, c *config.Config) bool {
-	if x.Level != "lead" || len(x.SeniorSignals) > 0 {
-		return false
-	}
-	for _, p := range c.MaintenanceOnly {
-		if regexp.MustCompile("(?i)" + p).MatchString(j.Desc) {
-			return true
-		}
-	}
-	return false
+func hollowTitle(x model.Extracted) bool {
+	return x.Level == "lead" && len(x.SeniorSignals) == 0 && slices.Contains(x.ScopeSignals, "maintenance")
 }

@@ -66,17 +66,39 @@ func TestAllUnknownDoesNotPanic(t *testing.T) {
 
 func TestRole(t *testing.T) {
 	c := cfg(t)
-	top := model.GateResult{X: model.Extracted{Level: "senior", SeniorSignals: []string{"a", "b", "c", "d"}, SalaryHiYear: 70000, PlatformSignals: []string{"legacy", "platform"}}, Tier: "3"}
+	top := model.GateResult{X: model.Extracted{Level: "senior", SeniorSignals: []string{"a", "b", "c", "d"},
+		ScopeSignals: []string{"rebuild", "scale", "standards", "ic_track"}}, Tier: "3"}
 	if r := Role(top, c); !near(r, 100) {
 		t.Errorf("top role = %v", r)
 	}
-	plain := model.GateResult{X: model.Extracted{Level: "senior"}}
-	if r := Role(plain, c); !near(r, 51.5) {
+	plain := model.GateResult{X: model.Extracted{Level: "senior"}} // tier unknown, no scope
+	if r := Role(plain, c); !near(r, 25*0.8+35*0+40*0.5) {
 		t.Errorf("plain role = %v", r)
 	}
-	mid := model.GateResult{X: model.Extracted{Level: "lead", SalaryHiYear: 60000, PlatformSignals: []string{"legacy"}}}
-	if r := Role(mid, c); !near(r, 30*0.8+25*0.6+25*0.7+20*0.5) {
-		t.Errorf("mid role = %v", r)
+}
+
+func TestRoleIgnoresSalaryOutsideTier(t *testing.T) {
+	c := cfg(t)
+	g := model.GateResult{X: model.Extracted{Level: "senior", ScopeSignals: []string{"rebuild"}}, Tier: "2"}
+	rich := g
+	rich.X.SalaryHiYear = 120000
+	if Role(g, c) != Role(rich, c) {
+		t.Errorf("salary changed the role score outside the tier: %v vs %v", Role(g, c), Role(rich, c))
+	}
+}
+
+func TestRoleScope(t *testing.T) {
+	c := cfg(t)
+	base := model.GateResult{X: model.Extracted{Level: "senior"}, Tier: "2"}
+	with := func(sig ...string) float64 { g := base; g.X.ScopeSignals = sig; return Role(g, c) }
+	if d := with("rebuild", "scale") - with(); !near(d, 35*(0.35+0.20)) {
+		t.Errorf("rebuild+scale adds %v", d)
+	}
+	if v := with("maintenance"); !near(v, with()) {
+		t.Errorf("maintenance-only should floor scope at 0: %v vs %v", v, with())
+	}
+	if d := with("rebuild") - with("rebuild", "maintenance"); !near(d, 35*0.30) {
+		t.Errorf("maintenance removes %v", d)
 	}
 }
 
@@ -89,7 +111,7 @@ func TestNoSponsorshipBlocksOutreach(t *testing.T) {
 
 func TestRolePrefersTenPlusYears(t *testing.T) {
 	g := model.GateResult{X: model.Extracted{Level: "senior", YearsRequired: 10}}
-	if r := Role(g, cfg(t)); !near(r, 30*0.9+25*0.4+25*0.3+20*0.5) {
+	if r := Role(g, cfg(t)); !near(r, 25*0.9+40*0.5) {
 		t.Errorf("role = %v", r)
 	}
 }
@@ -179,7 +201,7 @@ func TestRoleTierFactor(t *testing.T) {
 	g := model.GateResult{X: model.Extracted{Level: "senior"}}
 	t3, t1 := g, g
 	t3.Tier, t1.Tier = "3", "1"
-	if d := Role(t3, c) - Role(t1, c); !near(d, 20*(1-0.3)) {
+	if d := Role(t3, c) - Role(t1, c); !near(d, 40*(1-0.3)) {
 		t.Errorf("tier 3 vs 1 difference = %v", d)
 	}
 }

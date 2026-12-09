@@ -45,13 +45,13 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 
 | Signal | Points |
 |---|---|
-| Disclosed salary midpoint (counts as two signals) | ≥ €90k +3 · ≥ €60k +1 · below −2 |
-| Business model | own product +1 · IT for a non-tech business 0 · consultancy/outsourcing −4 (counts as two) |
+| Disclosed salary midpoint (counts as two signals) | ≥ €90k +4 · ≥ €60k +2 · below −2 |
+| Business model | own product +1 · IT for a non-tech business 0 · consultancy/outsourcing −5 (counts as two) |
 | Clients | international +1 · national 0 |
-| Equity | for every engineer +3 · for seniors +1 · none 0 |
+| Equity | for every engineer +4 · for seniors +1 · none 0 |
 | Hiring | cross-border / English / relocation +1 · local only 0 |
 
-- 6 points or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two known signals give `unknown`.
+- 7 points or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two known signals give `unknown`. Salary alone gives at most Tier 2.
 - Research fills the signals; the company's ads fill any left unknown, and the highest salary its ads disclose counts.
 - `tier_basis` lists the signals used, e.g. `auto 2: salary €74k, own product, international clients, equity for seniors`.
 - **Manual override.** The tier column in the tracker is a dropdown. Change it and the next run keeps your choice (`tier_basis` becomes `manual; auto …`) and scores the company with your tier.
@@ -71,7 +71,7 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 - Outreach also needs a legal entity in the market, which the HQP permit requires, and no stated refusal of visa sponsorship.
 - Every outreach company is flagged `survival_check`: ask whether they are default alive, their runway, and how they know they have product-market fit, on the first call.
 
-**Role score (ranks ads).** Level and scope 30, salary against the €68k target 25, platform signals in the ad 25, the ad's tier 20.
+**Role score (ranks ads).** Tier 40, scope 35, level 25. Salary has no factor of its own: it is one of the tier's signals, and the €56k floor stays a hard gate. Scope adds up the ad's wording: a rebuild or migration (0.35), scale stated in figures or as high traffic (0.20), owning standards or architecture decisions (0.20), Staff/Principal peers or an IC track (0.25), and removes 0.30 for maintenance-only wording.
 
 **Flags to check by hand.** `hollow_title`: a Lead/Staff title on a maintenance-only role with no seniority signals in the ad.
 

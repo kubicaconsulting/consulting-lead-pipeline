@@ -217,3 +217,26 @@ func TestLeadTitleWithSeniorScopeNotHollow(t *testing.T) {
 		t.Errorf("flags=%v", g.Flags)
 	}
 }
+
+func TestScopeSignalsExtracted(t *testing.T) {
+	j := base()
+	j.Desc = "Replace our monolith with event-driven services handling 40M events/day. You will define technical standards alongside our staff engineers. Hybrid, 2 days in office, Go."
+	g := one(t, j, nil)
+	for _, k := range []string{"rebuild", "scale", "standards", "ic_track"} {
+		if !slices.Contains(g.X.ScopeSignals, k) {
+			t.Errorf("missing %s in %v", k, g.X.ScopeSignals)
+		}
+	}
+	if slices.Contains(g.X.ScopeSignals, "maintenance") {
+		t.Errorf("unexpected maintenance in %v", g.X.ScopeSignals)
+	}
+}
+
+func TestMaintenanceScopeSignal(t *testing.T) {
+	j := base()
+	j.Desc = "Maintain and extend existing features in Go. Fast-paced environment. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if !slices.Contains(g.X.ScopeSignals, "maintenance") || slices.Contains(g.X.ScopeSignals, "scale") {
+		t.Errorf("scope = %v", g.X.ScopeSignals)
+	}
+}

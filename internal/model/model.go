@@ -40,7 +40,8 @@ type Extracted struct {
 	SalaryHiYear    float64  `json:"salary_hi_year"`
 	PlatformSignals []string `json:"platform_signals"`
 	SeniorSignals   []string `json:"senior_signals"`
-	TierHints       []string `json:"tier_hints"` // keys of Config.TierHints found in the ad
+	TierHints       []string `json:"tier_hints"`    // keys of Config.TierHints found in the ad
+	ScopeSignals    []string `json:"scope_signals"` // keys of Config.ScopeSignals found in the ad
 	Flags           []string `json:"flags"`
 }
 

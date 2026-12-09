@@ -115,7 +115,9 @@ func tierScore(t string, c *config.Config) float64 {
 	return 0.5
 }
 
-// Role scores one gated ad on level and scope, salary and platform signals.
+// Role scores one gated ad on its tier (salary is one of the tier's signals),
+// its scope (rebuild, scale, standards, IC track, minus maintenance-only
+// wording) and its level. Salary has no separate factor.
 func Role(g model.GateResult, c *config.Config) float64 {
 	x := g.X
 	lvl := 0.0
@@ -134,27 +136,16 @@ func Role(g model.GateResult, c *config.Config) float64 {
 		}
 		lvl = math.Min(lvl, 1)
 	}
-	sal := 0.4
-	switch {
-	case x.SalaryHiYear >= c.SalaryTarget:
-		sal = 1
-	case x.SalaryHiYear >= c.SalaryFloor:
-		sal = 0.6
-	case x.SalaryHiYear > 0:
-		sal = 0
+	scope := 0.0
+	for _, k := range x.ScopeSignals {
+		scope += c.ScopeWeights[k]
 	}
-	plat := 0.3
-	switch n := len(x.PlatformSignals); {
-	case n >= 2:
-		plat = 1
-	case n == 1:
-		plat = 0.7
-	}
+	scope = math.Max(0, math.Min(scope, 1))
 	t := g.Tier
 	if t == "" {
 		t = "unknown"
 	}
-	sub := map[string]float64{"level": lvl, "salary": sal, "platform": plat, "tier": tierScore(t, c)}
+	sub := map[string]float64{"level": lvl, "scope": scope, "tier": tierScore(t, c)}
 	total := 0.0
 	for k, w := range c.RoleWeights {
 		total += w * sub[k]

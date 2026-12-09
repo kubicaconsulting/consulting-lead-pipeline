@@ -50,13 +50,14 @@ type Config struct {
 	SeniorYears    int      `yaml:"senior_years"`    // minimum years: implies senior; a lower stated minimum is excluded
 	PreferredYears int      `yaml:"preferred_years"` // years that rank a role higher
 
-	Stacks          map[string]string `yaml:"stacks"` // stack key -> regex
-	TargetStacks    []string          `yaml:"target_stacks"`
-	StackNoise      []string          `yaml:"stack_noise"` // phrases removed before stack matching ("go to", "go live")
-	PlatformSignals map[string]string `yaml:"platform_signals"`
-	SeniorSignals   map[string]string `yaml:"senior_signals"`
-	TierHints       map[string]string `yaml:"tier_hints"`       // own_product|international|consulting|equity|equity_all -> regex
-	MaintenanceOnly []string          `yaml:"maintenance_only"` // wording of a maintenance-only role (hollow-title check)
+	Stacks          map[string]string  `yaml:"stacks"` // stack key -> regex
+	TargetStacks    []string           `yaml:"target_stacks"`
+	StackNoise      []string           `yaml:"stack_noise"` // phrases removed before stack matching ("go to", "go live")
+	PlatformSignals map[string]string  `yaml:"platform_signals"`
+	SeniorSignals   map[string]string  `yaml:"senior_signals"`
+	TierHints       map[string]string  `yaml:"tier_hints"`    // own_product|international|consulting|equity|equity_all -> regex
+	ScopeSignals    map[string]string  `yaml:"scope_signals"` // rebuild|scale|standards|ic_track|maintenance -> regex
+	ScopeWeights    map[string]float64 `yaml:"scope_weights"` // scope signal -> share of the scope sub-score (maintenance is negative)
 
 	// Tier thresholds: yearly salary midpoint that opens Tier 3 / Tier 2 (market medians).
 	Tier3Salary float64 `yaml:"tier3_salary"`
@@ -106,6 +107,8 @@ func Load(dir, market string) (*Config, error) {
 	c.PlatformSignals = mergeMap(global.PlatformSignals, c.PlatformSignals)
 	c.SeniorSignals = mergeMap(global.SeniorSignals, c.SeniorSignals)
 	c.TierHints = mergeMap(global.TierHints, c.TierHints)
+	c.ScopeSignals = mergeMap(global.ScopeSignals, c.ScopeSignals)
+	c.ScopeWeights = mergeMap(global.ScopeWeights, c.ScopeWeights)
 	c.Industries = mergeMap(global.Industries, c.Industries)
 	c.CompanyWeights = mergeMap(global.CompanyWeights, c.CompanyWeights)
 	c.RoleWeights = mergeMap(global.RoleWeights, c.RoleWeights)

@@ -44,12 +44,12 @@ company_weights:
   tier: 25
   sponsorship: 5
 
-# Role score: ranks job ads. Sums to 100.
+# Role score: ranks job ads. Sums to 100. Salary has no factor of its own: it counts
+# inside the tier, and the salary floor stays a hard gate.
 role_weights:
-  level: 30
-  salary: 25
-  platform: 25
-  tier: 20
+  tier: 40
+  scope: 35
+  level: 25
 
 target_stacks: [python, go, node]
 
@@ -96,8 +96,22 @@ tier_hints:
   equity: 'stock options?|\brsus?\b|\bequity (package|plan|grant|stake|compensation)|opciones sobre acciones|phantom (shares|stock)'
   equity_all: '(equity|stock options?|rsus?) for (all|every) (employees?|engineers?|team members?)|every (employee|engineer) (gets|receives) (equity|stock)'
 
-# Wording of a maintenance-only role. A lead title with this wording and no seniority signals is flagged hollow_title.
-maintenance_only: ['maintain and (extend|support|evolve)', 'maintenance of existing', 'mantenimiento (evolutivo|correctivo)', 'mantener y (evolucionar|ampliar)', 'follow(ing)? (our )?(established|existing) (standards|guidelines)', 'support existing (systems|applications)']
+# Scope signals (Lesson 2): does the role own a rebuild at scale and real technical leadership?
+scope_signals:
+  rebuild: '\blegacy\b|\blegado\b|\bmigrat|\bmigraci|\bmonolit|re-?architect|re-?arquitect|replatform|\brebuild|\brewrite|moderni[sz]|moderniza'
+  scale: '\d+(\.\d+)?\s?(k|m|bn|million|millones|billion)\+?\s*(of )?(users|requests|events|transactions|messages|payments|photos|customers|usuarios|transacciones|eventos|peticiones)|\d[\d.,]*\s*(tps|rps|qps|requests per second)|millions of (users|requests|events|transactions)|millones de (usuarios|transacciones)|high[- ]traffic|alto tr[aá]fico'
+  standards: 'define (the )?(technical |engineering )?standards|set (the )?(technical |engineering )?(standards|direction)|own(ing)? (the )?architecture|architectur(e|al) decisions|technical direction|decisiones (t[eé]cnicas|de arquitectura)|definir (los )?est[aá]ndares'
+  ic_track: '\bstaff (software )?engineers?\b|\bprincipal (software )?engineers?\b|individual contributor (track|path)|\bic (track|path)\b|carrera t[eé]cnica'
+  maintenance: 'maintain and (extend|support|evolve)|maintenance of existing|mantenimiento (evolutivo|correctivo)|mantener y (evolucionar|ampliar)|follow(ing)? (our )?(established|existing) (standards|guidelines)|support existing (systems|applications)'
+
+# Share of the scope sub-score per signal; the result is clamped to 0..1.
+# A Lead title with maintenance wording and no seniority signals is also flagged hollow_title.
+scope_weights:
+  rebuild: 0.35
+  scale: 0.20
+  standards: 0.20
+  ic_track: 0.25
+  maintenance: -0.30
 
 remote_words: ['\bremote\b', '\bremoto\b', 'teletrabajo', '100% remot', 'fully remote', 'full remote', 'work from home']
 hybrid_words: ['\bhybrid\b', 'h[ií]brid', 'days (a week )?in (the )?office', 'd[ií]as (a la semana )?en (la )?oficina']

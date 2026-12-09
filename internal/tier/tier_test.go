@@ -99,3 +99,7 @@ func TestConsultancyAloneIsEnoughForTier1(t *testing.T) {
 	// Consultancies are Tier 1 as employers (Manfred): strong enough to count as two signals.
 	check(t, "agency only", Signals{Agency: true}, "1")
 }
+
+func TestTier2SalaryAloneIsTier2(t *testing.T) {
+	check(t, "65k only", sig(salary(65000)), "2")
+}

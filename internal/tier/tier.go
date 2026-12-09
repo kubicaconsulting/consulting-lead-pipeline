@@ -40,19 +40,21 @@ type Result struct {
 
 // Points per signal, and the tier cut-offs.
 const (
-	tier3Points = 6
+	tier3Points = 7
 	tier2Points = 2
 )
 
 // Classify adds up the points of every known signal:
 //
-//	salary ≥ Tier 3 median +3, ≥ Tier 2 median +1, below −2 (counts as two signals)
-//	own product +1 · consultancy −4 (counts as two) · IT for a non-tech business 0
+//	salary ≥ Tier 3 median +4, ≥ Tier 2 median +2, below −2 (counts as two signals)
+//	own product +1 · consultancy −5 (counts as two) · IT for a non-tech business 0
 //	international clients +1 · national 0
-//	equity for all +3 · for seniors +1 · none 0
+//	equity for all +4 · for seniors +1 · none 0
 //	cross-border hiring +1 · local only 0
 //
-// 6 or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two
+// Salary alone gives at most Tier 2; Tier 3 needs pay plus global structure,
+// or equity for every engineer plus global signals.
+// 7 or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two
 // known signals give "unknown" rather than a guess.
 func Classify(s Signals, th Thresholds) Result {
 	known, score := 0, 0.0
@@ -68,9 +70,9 @@ func Classify(s Signals, th Thresholds) Result {
 		label := fmt.Sprintf("salary €%.0fk", v/1000)
 		switch {
 		case v >= th.Tier3Salary:
-			add(3, label)
+			add(4, label)
 		case v >= th.Tier2Salary:
-			add(1, label)
+			add(2, label)
 		default:
 			add(-2, label)
 		}
@@ -84,7 +86,7 @@ func Classify(s Signals, th Thresholds) Result {
 		add(1, "own product")
 	case "consulting":
 		known++ // consultancies are Tier 1 as employers: counts as two signals
-		add(-4, "consultancy")
+		add(-5, "consultancy")
 	case "it_support":
 		add(0, "IT for a non-tech business")
 	}
@@ -96,7 +98,7 @@ func Classify(s Signals, th Thresholds) Result {
 	}
 	switch s.Equity {
 	case "all":
-		add(3, "equity for all")
+		add(4, "equity for all")
 	case "seniors":
 		add(1, "equity for seniors")
 	case "none":
