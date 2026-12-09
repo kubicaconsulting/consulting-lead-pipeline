@@ -96,4 +96,5 @@ type SeenCompany struct {
 	Name         string    `json:"name"` // company name as written in the tracker
 	LastAssessed time.Time `json:"last_assessed"`
 	RoleURLs     []string  `json:"role_urls"`
+	Status       string    `json:"status,omitempty"` // tracker status (column R); "closed" = no longer exists, never contact
 }

@@ -119,7 +119,9 @@ func Run(jobs []model.Job, seen []model.SeenCompany, now time.Time, c *config.Co
 			g.Flags = append(g.Flags, "hollow_title")
 		}
 
-		if recentlyAssessed(j, seen, now, c.ReassessDays) {
+		if s := seenCompany(j, seen); s != nil && strings.EqualFold(strings.TrimSpace(s.Status), "closed") {
+			fail("company_closed")
+		} else if recentlyAssessed(j, seen, now, c.ReassessDays) {
 			fail("recently_assessed")
 		}
 
@@ -146,20 +148,25 @@ func stackOK(x model.Extracted, c *config.Config) bool {
 	return x.MainStack == "mixed" || x.MainStack == "unknown" || slices.Contains(c.TargetStacks, x.MainStack)
 }
 
-// recentlyAssessed matches the job's company against tracker rows by domain key,
+// seenCompany matches the job's company against tracker rows by domain key,
 // by name key, or by the tracker's stored name, since ads rarely carry a domain.
-func recentlyAssessed(j model.Job, seen []model.SeenCompany, now time.Time, days int) bool {
-	key, name, url := Key(j.Company, j.CompanyDomain), Key(j.Company, ""), j.URL
-	for _, s := range seen {
-		if !Same(s.Key, key) && !Same(s.Key, name) && (s.Name == "" || !Same(Key(s.Name, ""), name)) {
-			continue
+func seenCompany(j model.Job, seen []model.SeenCompany) *model.SeenCompany {
+	key, name := Key(j.Company, j.CompanyDomain), Key(j.Company, "")
+	for i, s := range seen {
+		if Same(s.Key, key) || Same(s.Key, name) || (s.Name != "" && Same(Key(s.Name, ""), name)) {
+			return &seen[i]
 		}
-		if now.Sub(s.LastAssessed) > time.Duration(days)*24*time.Hour {
-			return false
-		}
-		return slices.Contains(s.RoleURLs, url)
 	}
-	return false
+	return nil
+}
+
+// recentlyAssessed: the company was assessed within the window and this ad is not new.
+func recentlyAssessed(j model.Job, seen []model.SeenCompany, now time.Time, days int) bool {
+	s := seenCompany(j, seen)
+	if s == nil || now.Sub(s.LastAssessed) > time.Duration(days)*24*time.Hour {
+		return false
+	}
+	return slices.Contains(s.RoleURLs, j.URL)
 }
 
 func dedupeBatch(jobs []model.Job) []model.Job {
