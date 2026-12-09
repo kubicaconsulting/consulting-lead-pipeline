@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -53,12 +54,17 @@ func col(cols []string, name string) int {
 	return -1
 }
 
-func TestTierColumnsGoAfterNotes(t *testing.T) {
-	// New columns are appended so existing dashboard formulas keep their letters.
-	if CompanyColumns[18] != "notes" || CompanyColumns[19] != "tier" || CompanyColumns[20] != "tier_basis" {
+func TestImportantColumnsComeFirst(t *testing.T) {
+	// The columns scanned most sit on the left; raw evidence sits on the right.
+	wantC := []string{"company", "tier", "company_score", "status", "outreach", "industry_tier", "reason",
+		"open_roles", "last_assessed", "notes", "sponsorship", "local_entity", "headcount", "funding",
+		"platform", "flags", "tier_basis", "domain", "website", "sources", "market", "tier_rank", "status_rank"}
+	wantL := []string{"company", "title", "tier", "role_score", "status", "level", "salary_lo", "salary_hi",
+		"mode", "city", "main_stack", "posted", "url", "notes", "flags", "source", "market", "tier_rank", "status_rank"}
+	if strings.Join(CompanyColumns, ",") != strings.Join(wantC, ",") {
 		t.Errorf("company columns = %v", CompanyColumns)
 	}
-	if LeadColumns[15] != "notes" || LeadColumns[16] != "tier" {
+	if strings.Join(LeadColumns, ",") != strings.Join(wantL, ",") {
 		t.Errorf("lead columns = %v", LeadColumns)
 	}
 }
@@ -74,23 +80,40 @@ func TestRowsCarryTier(t *testing.T) {
 	}
 }
 
-func TestRankColumnsFollowTier(t *testing.T) {
-	// Hidden helper columns turn tier and status into numbers the sheet can sort on.
-	if CompanyColumns[21] != "tier_rank" || CompanyColumns[22] != "status_rank" {
-		t.Errorf("company columns = %v", CompanyColumns)
-	}
-	if LeadColumns[17] != "tier_rank" || LeadColumns[18] != "status_rank" {
-		t.Errorf("lead columns = %v", LeadColumns)
-	}
+func TestRankFormulasReadTheirOwnRow(t *testing.T) {
+	// Whole-column INDEX references survive sorting and column moves.
 	c := CompanyRows([]model.Scored{{A: model.Assessment{Company: "Acme"}, Tier: "3"}}, day)
-	if f, _ := c[0][21].(string); f != `=SWITCH(TO_TEXT(INDIRECT("T"&ROW())),"3",4,"2",3,"unknown",2,"1",1,0)` {
-		t.Errorf("company tier_rank = %v", c[0][21])
+	if f := c[0][col(CompanyColumns, "tier_rank")]; f != `=SWITCH(TO_TEXT(INDEX(B:B,ROW())),"3",4,"2",3,"unknown",2,"1",1,0)` {
+		t.Errorf("company tier_rank = %v", f)
 	}
-	if f, _ := c[0][22].(string); f != statusRank("R") {
-		t.Errorf("company status_rank = %v", c[0][22])
+	if f := c[0][col(CompanyColumns, "status_rank")]; f != `=SWITCH(INDEX(D:D,ROW()),"interviewing",6,"applied",5,"watching",4,"new",3,"rejected",2,"closed",1,3)` {
+		t.Errorf("company status_rank = %v", f)
 	}
 	l := LeadRows([]model.GateResult{{Job: model.Job{Company: "Acme"}, Tier: "2"}}, []float64{50})
-	if f, _ := l[0][17].(string); f != tierRank("Q") || l[0][18] != statusRank("O") {
-		t.Errorf("lead ranks = %v / %v", l[0][17], l[0][18])
+	if f := l[0][col(LeadColumns, "tier_rank")]; f != `=SWITCH(TO_TEXT(INDEX(C:C,ROW())),"3",4,"2",3,"unknown",2,"1",1,0)` {
+		t.Errorf("lead tier_rank = %v", f)
+	}
+	if f := l[0][col(LeadColumns, "status_rank")]; f != `=SWITCH(INDEX(E:E,ROW()),"interviewing",6,"applied",5,"watching",4,"new",3,"rejected",2,"closed",1,3)` {
+		t.Errorf("lead status_rank = %v", f)
+	}
+}
+
+func TestRowValuesFollowHeaders(t *testing.T) {
+	c := CompanyRows([]model.Scored{{A: model.Assessment{Company: "Acme", Market: "es", Domain: "acme.io",
+		Reason: "why", Sources: "src"}, CompanyScore: 70}}, day)[0]
+	for name, want := range map[string]any{"company": "Acme", "market": "es", "domain": "acme.io",
+		"reason": "why", "sources": "src", "company_score": 70.0, "notes": ""} {
+		if got := c[col(CompanyColumns, name)]; got != want {
+			t.Errorf("company %s = %v, want %v", name, got, want)
+		}
+	}
+	g := model.GateResult{Job: model.Job{Title: "Go", Company: "Acme", Market: "es", URL: "u", Source: "linkedin"},
+		X: model.Extracted{City: "barcelona", Mode: "hybrid", MainStack: "go", Level: "senior"}}
+	l := LeadRows([]model.GateResult{g}, []float64{50})[0]
+	for name, want := range map[string]any{"company": "Acme", "title": "Go", "url": "u", "source": "linkedin",
+		"city": "barcelona", "mode": "hybrid", "main_stack": "go", "level": "senior", "market": "es", "status": "new"} {
+		if got := l[col(LeadColumns, name)]; got != want {
+			t.Errorf("lead %s = %v, want %v", name, got, want)
+		}
 	}
 }

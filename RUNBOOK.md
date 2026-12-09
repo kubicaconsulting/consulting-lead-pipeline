@@ -16,13 +16,13 @@ Read `config/global.yaml` and `config/markets/$MARKET.yaml`. They hold the thres
 
 ## 2. Load tracker state
 
-- Read the Companies tab (`get_values`, `Companies!A2:U`) of the Lead Tracker sheet.
+- Read the Companies tab (`get_values`, `Companies!A2:W`) of the Lead Tracker sheet.
 - Write `run/seen.json`: one `SeenCompany` per row of this market, with
-  - `key`: the domain (column C) if present, else the company name (column B) passed through the same normalisation as `gate.Key`: lowercase, legal suffixes removed (SL, SA, Inc...), only letters kept;
-  - `name`: the company name (column B) exactly as written, so ads without a domain still match;
-  - `last_assessed`: column Q, written as `YYYY-MM-DD`; convert it to RFC3339 midnight UTC (`2026-11-25T00:00:00Z`);
-  - `role_urls`: column P, split by newline;
-  - `status`: column R. A company whose status is `closed` no longer exists (or no longer operates in the market): `leadpipe gate` excludes its ads with reason `company_closed`, and it is never assessed, contacted or drafted again. Its row stays as a record.
+  - `key`: the domain (column R) if present, else the company name (column A) passed through the same normalisation as `gate.Key`: lowercase, legal suffixes removed (SL, SA, Inc...), only letters kept;
+  - `name`: the company name (column A) exactly as written, so ads without a domain still match;
+  - `last_assessed`: column I, written as `YYYY-MM-DD`; convert it to RFC3339 midnight UTC (`2026-11-25T00:00:00Z`);
+  - `role_urls`: column H, split by newline;
+  - `status`: column D. A company whose status is `closed` no longer exists (or no longer operates in the market): `leadpipe gate` excludes its ads with reason `company_closed`, and it is never assessed, contacted or drafted again. Its row stays as a record.
 - Read the Contacts tab (`Contacts!A2:N`) to know who has already been contacted or has opted out.
 
 ## 3. Collect ads
@@ -67,14 +67,14 @@ For each candidate, follow `prompts/assess_company.md` and append one `Assessmen
 Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Leads!A1` with `append_values`.
 
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
-- columns A–Q and T–U (`tier`, `tier_basis`); leave V–W (rank formulas) as they are;
-- never touch R (`status`) or S (`notes`).
+- every column from A to U except D (`status`) and J (`notes`), which are yours;
+- leave V–W (rank formulas) as they are.
 
-**Manual tiers.** The `tier` column (T) is a dropdown Mossaab can change by hand. Before assessing a company already in the sheet, read its T and U cells. If T differs from the number after `auto` in U (for example T = `2`, U = `auto 1: …`), the tier was set by hand: copy T into the assessment's `tier_override` field. The score then uses that tier, and U becomes `manual; auto …`, so the override is kept on every later run. Never write a tier over a manual one by any other route.
+**Manual tiers.** The `tier` column (B) is a dropdown Mossaab can change by hand. Before assessing a company already in the sheet, read its B (`tier`) and Q (`tier_basis`) cells. If B differs from the number after `auto` in Q (for example B = `2`, Q = `auto 1: …`), the tier was set by hand: copy B into the assessment's `tier_override` field. The score then uses that tier, and Q becomes `manual; auto …`, so the override is kept on every later run. Never write a tier over a manual one by any other route.
 
 **Sort both tabs** after appending, so the best records come first. With `update_spreadsheet`, send one `sortRange` request per tab, on the data rows only (from row 2), every column:
-- Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (K, index 10) descending, then `status_rank` (W, index 22) descending.
-- Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (K, index 10) descending, then `status_rank` (S, index 18) descending.
+- Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (C, index 2) descending, then `status_rank` (W, index 22) descending.
+- Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (D, index 3) descending, then `status_rank` (S, index 18) descending.
 
 Send the sort as its own `update_spreadsheet` call, after the call that writes the rows: in the same batch the new rank formulas have not calculated yet, so the sort falls back to score order.
 
@@ -90,7 +90,7 @@ For each scored company with `outreach == true` (the threshold depends on its ti
    - write `draft_link`, `cv_variant`, `drafted_on`;
    - set `outreach_status = drafted`.
 3. **Never draft for:**
-   - a company whose status (column R) is `closed`;
+   - a company whose status (column D) is `closed`;
    - a contact with `opt_out = yes`;
    - a contact that already has a `draft_link`;
    - a company whose `local_entity` is `no`.

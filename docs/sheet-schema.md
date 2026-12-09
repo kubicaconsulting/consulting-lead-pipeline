@@ -6,40 +6,39 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 
 `leadpipe rows --kind companies` produces these columns, in this order:
 
-| Column | Meaning |
-|---|---|
-| market | Market profile code (`es`) |
-| company | Company name |
-| domain | Website domain; the dedupe key when present |
-| website | Homepage URL |
-| industry_tier | `fintech`, `insurtech`, `travel`, `mobility`, `energy`, `healthtech`, `other_product`, `agency_outsourcing`, `unknown` |
-| headcount | Number of employees (0 = unknown) |
-| funding | `seed`, `a`, `b`, `c_plus`, `public`, `group`, `bootstrapped`, `unknown` |
-| platform | `scale`, `modernise`, `both`, `product`, `maintenance`, `unknown` |
-| sponsorship | `offered`, `prior`, `unknown`, `none` |
-| local_entity | `yes`, `no`, `unknown`: does it have a legal entity in the market (needed for the HQP permit) |
-| company_score | 0–100 |
-| outreach | `yes` when score ≥ pass threshold, local entity is not `no` and sponsorship is not `none` |
-| flags | Comma-separated flags |
-| reason | One line explaining the score |
-| sources | Links used as evidence |
-| open_roles | Matching job URLs, one per line |
-| last_assessed | YYYY-MM-DD |
-| status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed`. `closed` means the company no longer exists or no longer operates in the market: the row is kept, but the pipeline never assesses, contacts or drafts to it again (ads are excluded as `company_closed`) |
-| notes | *manual* |
-| tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
-| tier_basis | The signals behind the computed tier: `auto 2: …`, `insufficient: …`, or `manual; auto 1: …` once you have overridden it |
+| Col | Name | Meaning |
+|---|---|---|
+| A | company | Company name |
+| B | tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
+| C | company_score | 0–100 |
+| D | status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed`. `closed` means the company no longer exists or no longer operates in the market: the row is kept, but the pipeline never assesses, contacts or drafts to it again (ads are excluded as `company_closed`) |
+| E | outreach | `yes` when score ≥ pass threshold, local entity is not `no` and sponsorship is not `none` |
+| F | industry_tier | `fintech`, `insurtech`, `travel`, `mobility`, `energy`, `healthtech`, `other_product`, `agency_outsourcing`, `unknown` |
+| G | reason | One line explaining the score |
+| H | open_roles | Matching job URLs, one per line |
+| I | last_assessed | YYYY-MM-DD |
+| J | notes | *manual* |
+| K | sponsorship | `offered`, `prior`, `unknown`, `none` |
+| L | local_entity | `yes`, `no`, `unknown`: does it have a legal entity in the market (needed for the HQP permit) |
+| M | headcount | Number of employees (0 = unknown) |
+| N | funding | `seed`, `a`, `b`, `c_plus`, `public`, `group`, `bootstrapped`, `unknown` |
+| O | platform | `scale`, `modernise`, `both`, `product`, `maintenance`, `unknown` |
+| P | flags | Comma-separated flags |
+| Q | tier_basis | The signals behind the computed tier: `auto 2: …`, `insufficient: …`, or `manual; auto 1: …` once you have overridden it |
+| R | domain | Website domain; the dedupe key when present |
+| S | website | Homepage URL |
+| T | sources | Links used as evidence |
+| U | market | Market profile code (`es`) |
+| V | tier_rank | Hidden. Formula: 4 for Tier 3, 3 for Tier 2, 2 for unknown, 1 for Tier 1 |
+| W | status_rank | Hidden. Formula: interviewing 6, applied 5, watching 4, new (or blank) 3, rejected 2, closed 1 |
 
-| tier_rank | Hidden. Formula: 4 for Tier 3, 3 for Tier 2, 2 for unknown, 1 for Tier 1 |
-| status_rank | Hidden. Formula: interviewing 6, applied 5, watching 4, new (or blank) 3, rejected 2, closed 1 |
-
-`tier` and `tier_basis` come after `notes` so the dashboard formulas keep their column letters. The tab is sorted after every run by tier_rank, then company_score, then status_rank, all descending.
+The columns you scan most come first (company, tier, score, status, outreach, reason); raw evidence (domain, website, sources, market) sits on the right. Columns A (company) and B (tier) are frozen. The tab is sorted after every run by tier_rank, then company_score, then status_rank, all descending.
 
 ## Leads
 
-`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`; `closed` when the ad is no longer online), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies), tier_rank and status_rank (hidden sort keys, as on Companies). Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
+`leadpipe rows --kind leads` produces, in this order (A–S): company, title, tier (estimated from that ad alone; same dropdown and colours as Companies), role_score, status (*manual*, starts `new`; `closed` when the ad is no longer online), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden sort keys, as on Companies). Columns A (company) and B (title) are frozen. Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
 
-**Tier colours** (conditional formatting on Companies!T and Leads!Q): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
+**Tier colours** (conditional formatting on Companies!B and Leads!C): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
 
 ## Contacts
 
@@ -63,15 +62,17 @@ Set up once (Google Sheets syntax). Formulas use whole columns, because appendin
 
 | Cell | Content |
 |---|---|
-| A1:A7 | Labels: Companies assessed, Passing (outreach = yes), Average company score, Leads collected, Drafts waiting, Contacted, Replied |
-| B1 | `=COUNTA(Companies!B:B)-1` |
-| B2 | `=COUNTIF(Companies!L:L,"yes")` |
-| B3 | `=IFERROR(ROUND(AVERAGE(Companies!K:K),1),0)` |
-| B4 | `=COUNTA(Leads!C:C)-1` |
-| B5 | `=COUNTIF(Contacts!I:I,"drafted")` |
-| B6 | `=COUNTIF(Contacts!I:I,"contacted")` |
-| B7 | `=COUNTIF(Contacts!I:I,"replied")` |
-| D1 / D2 | "By status" / `=IFERROR(QUERY(Companies!A:S,"select R, count(B) where B is not null group by R label R 'status', count(B) 'companies'",1),"no companies yet")` |
-| G1 / G2 | "Top companies, last 7 days" / `=IFERROR(SORT(FILTER({Companies!B:B,Companies!K:K,Companies!N:N},IF(ISNUMBER(Companies!Q:Q),Companies!Q:Q,IFERROR(DATEVALUE(Companies!Q:Q),0))>=TODAY()-7,ROW(Companies!B:B)>1),2,FALSE),"none yet")` |
-| G4 / G5 | "Companies by tier" / `=IFERROR(QUERY(Companies!A:U,"select T, count(B), avg(K) where B is not null and T is not null group by T label T 'Tier', count(B) 'Companies', avg(K) 'Avg score'",1),"Tiers appear after the first tiered run")` |
-| G24 / G25 | "Recent runs" / `=IFERROR(SORT(FILTER('Run log'!A:L,'Run log'!A:A<>"",ROW('Run log'!A:A)>1),1,FALSE),"no runs yet")` |
+| A6:A14 | Labels: Companies assessed, Passing (outreach = yes), Average company score, Leads collected, Drafts waiting for review, Contacted, Replied, Passing in Tier 2 or 3, Leads in Tier 2 or 3 |
+| B6 | `=COUNTA(Companies!A:A)-1` |
+| B7 | `=COUNTIF(Companies!E:E,"yes")` |
+| B8 | `=IFERROR(AVERAGE(Companies!C:C),0)` |
+| B9 | `=COUNTA(Leads!A:A)-1` |
+| B10–B12 | `=COUNTIF(Contacts!I:I,"drafted")`, `"contacted"`, `"replied"` |
+| B13 | `=SUMPRODUCT((Companies!E2:E="yes")*((TO_TEXT(Companies!B2:B)="2")+(TO_TEXT(Companies!B2:B)="3")))` |
+| B14 | `=SUMPRODUCT((Leads!A2:A<>"")*((TO_TEXT(Leads!C2:C)="2")+(TO_TEXT(Leads!C2:C)="3")))` |
+| D6 | Companies by status: `QUERY({Companies!A2:A,Companies!D2:D},"select Col2, count(Col1) where Col1 is not null group by Col2 …")` |
+| G5 | Companies by tier (count, outreach, average score), built from Companies B, A, C and E |
+| A17 | Recent runs: last 7 rows of Run log |
+| A27 | Top 25 companies assessed in the last 7 days: Companies A, B, C, F, E, L, K, I, G, sorted by score |
+
+Dashboard formulas point at single columns (`Companies!B:B`), never at a block such as `Companies!A:U`: Sheets updates single-column references when columns move, but not positions counted inside a block.
