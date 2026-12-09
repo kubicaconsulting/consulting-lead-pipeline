@@ -16,12 +16,13 @@ Read `config/global.yaml` and `config/markets/$MARKET.yaml`. They hold the thres
 
 ## 2. Load tracker state
 
-- Read the Companies tab (`get_values`, `Companies!A2:Q`) of the Lead Tracker sheet.
+- Read the Companies tab (`get_values`, `Companies!A2:U`) of the Lead Tracker sheet.
 - Write `run/seen.json`: one `SeenCompany` per row of this market, with
   - `key`: the domain (column C) if present, else the company name (column B) passed through the same normalisation as `gate.Key`: lowercase, legal suffixes removed (SL, SA, Inc...), only letters kept;
   - `name`: the company name (column B) exactly as written, so ads without a domain still match;
   - `last_assessed`: column Q, written as `YYYY-MM-DD`; convert it to RFC3339 midnight UTC (`2026-11-25T00:00:00Z`);
-  - `role_urls`: column P, split by newline.
+  - `role_urls`: column P, split by newline;
+  - `status`: column R. A company whose status is `closed` no longer exists (or no longer operates in the market): `leadpipe gate` excludes its ads with reason `company_closed`, and it is never assessed, contacted or drafted again. Its row stays as a record.
 - Read the Contacts tab (`Contacts!A2:N`) to know who has already been contacted or has opted out.
 
 ## 3. Collect ads
@@ -81,6 +82,7 @@ For each scored company with `outreach == true` (the threshold depends on its ti
    - write `draft_link`, `cv_variant`, `drafted_on`;
    - set `outreach_status = drafted`.
 3. **Never draft for:**
+   - a company whose status (column R) is `closed`;
    - a contact with `opt_out = yes`;
    - a contact that already has a `draft_link`;
    - a company whose `local_entity` is `no`.

@@ -25,7 +25,7 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | sources | Links used as evidence |
 | open_roles | Matching job URLs, one per line |
 | last_assessed | YYYY-MM-DD |
-| status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed` |
+| status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed`. `closed` means the company no longer exists or no longer operates in the market: the row is kept, but the pipeline never assesses, contacts or drafts to it again (ads are excluded as `company_closed`) |
 | notes | *manual* |
 | tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
 | tier_basis | The signals behind the computed tier: `auto 2: …`, `insufficient: …`, or `manual; auto 1: …` once you have overridden it |
@@ -34,7 +34,7 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 
 ## Leads
 
-`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies).
+`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`; `closed` when the ad is no longer online), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies).
 
 **Tier colours** (conditional formatting on Companies!T and Leads!Q): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
 

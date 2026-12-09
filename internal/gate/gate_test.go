@@ -240,3 +240,20 @@ func TestMaintenanceScopeSignal(t *testing.T) {
 		t.Errorf("scope = %v", g.X.ScopeSignals)
 	}
 }
+
+func TestClosedCompanyExcludedWhateverTheDate(t *testing.T) {
+	// A company marked closed in the tracker keeps its row but never comes back for outreach,
+	// even long after its last assessment and with a new ad.
+	seen := []model.SeenCompany{{Key: "acme", Name: "Acme", LastAssessed: now.AddDate(-1, 0, 0), Status: "closed"}}
+	g := one(t, base(), seen)
+	if g.Pass || !slices.Contains(g.Reasons, "company_closed") {
+		t.Errorf("pass=%v reasons=%v", g.Pass, g.Reasons)
+	}
+}
+
+func TestOpenStatusDoesNotExclude(t *testing.T) {
+	seen := []model.SeenCompany{{Key: "acme", Name: "Acme", LastAssessed: now.AddDate(-1, 0, 0), Status: "watching"}}
+	if g := one(t, base(), seen); !g.Pass {
+		t.Errorf("reasons=%v", g.Reasons)
+	}
+}
