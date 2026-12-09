@@ -2,7 +2,7 @@
 //
 //	leadpipe normalize --kind linkedin --in raw.json --out jobs.json
 //	leadpipe gate      --in jobs.json --seen seen.json --out-pass passed.json --out-excluded excluded.json
-//	leadpipe score     --in assessments.json --out scored.json
+//	leadpipe score     --in assessments.json --ads passed.json --out scored.json
 //	leadpipe rows      --kind companies|leads --in <file> --out rows.json
 //
 // Every command takes --market (default es) and --config (default ./config).
@@ -132,6 +132,7 @@ func gateCmd(args []string) error {
 func scoreCmd(args []string) error {
 	f := newFlags("score")
 	in := f.fs.String("in", "assessments.json", "assessments JSON")
+	ads := f.fs.String("ads", "", "gated ads (passed.json) used as tier evidence; optional")
 	out := f.fs.String("out", "scored.json", "scored companies JSON")
 	if err := f.fs.Parse(args); err != nil {
 		return err
@@ -144,12 +145,18 @@ func scoreCmd(args []string) error {
 	if err := read(*in, &as); err != nil {
 		return err
 	}
+	var gated []model.GateResult
+	if *ads != "" {
+		if err := read(*ads, &gated); err != nil {
+			return err
+		}
+	}
 	scored := make([]model.Scored, 0, len(as))
 	for _, a := range as {
 		if a.Market == "" {
 			a.Market = f.market
 		}
-		scored = append(scored, score.Company(a, cfg))
+		scored = append(scored, score.CompanyWithAds(a, gated, cfg))
 	}
 	return write(*out, scored)
 }

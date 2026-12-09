@@ -41,18 +41,31 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 - excluded if the ad doesn't use Python, Go or Node.js/TypeScript (only these three stacks are tracked; others are ignored);
 - excluded if the company was assessed in the last 60 days, unless it has posted a new matching role.
 
+**Company tier.** Every company and every ad is marked Tier 1, 2, 3 or unknown, after the trimodal pay model: Tier 1 benchmarks pay against local companies, Tier 2 against national market leaders, Tier 3 against global companies.
+- A disclosed salary decides first: a yearly midpoint of €90k or more is Tier 3, €60k or more is Tier 2, anything lower is Tier 1 (Spain senior medians; `tier2_salary` / `tier3_salary` in the market profile).
+- Consultancies, staffing and outsourcing firms are Tier 1 as employers.
+- Otherwise four signals decide: own product, international clients, equity (for seniors, or for every engineer), cross-border hiring. Research fills them; the company's ads fill any left unknown.
+- With fewer than two known signals the tier is `unknown` rather than a guess. `tier_basis` says which rule decided.
+
 **Company score (decides outreach).** Scored out of 100:
 
 | Factor | Weight |
 |---|---|
-| Industry (fintech first) | 33.3 |
-| Maturity (≥200 people, post-Series B, or part of a group) | 26.7 |
-| Platform work (scale or modernisation) | 33.3 |
-| Sponsorship signals | 6.7 |
+| Industry (fintech first) | 25 |
+| Maturity (≥200 people, post-Series B, or part of a group) | 20 |
+| Platform work (scale or modernisation) | 25 |
+| Tier (3 = 1.0, 2 = 0.85, unknown = 0.5, 1 = 0.3) | 25 |
+| Sponsorship signals | 5 |
 
-- Outreach at **≥ 65**, and only if the company has a legal entity in the market, which the HQP permit requires, and has not stated that it refuses visa sponsorship.
+- Outreach needs the threshold for the company's tier: **60** for Tier 3, **65** for Tier 2 or unknown, **80** for Tier 1. Tier 2 and 3 are the focus; Tier 1 is still assessed and can reach outreach when it is exceptional on everything else.
+- Outreach also needs a legal entity in the market, which the HQP permit requires, and no stated refusal of visa sponsorship.
+- Every outreach company is flagged `survival_check`: ask whether they are default alive, their runway, and how they know they have product-market fit, on the first call.
 
-**Role score (ranks ads).** Level and scope 40, salary against the €68k target 30, platform signals in the ad 30.
+**Role score (ranks ads).** Level and scope 30, salary against the €68k target 25, platform signals in the ad 25, the ad's tier 20.
+
+**Flags to check by hand.** `hollow_title`: a Lead/Staff title on a maintenance-only role with no seniority signals in the ad.
+
+**Outreach drafts never mention money**: no salary, range or rate.
 
 All values live in [`config/`](config/).
 

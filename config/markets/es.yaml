@@ -9,6 +9,11 @@ outreach_lang: en
 salary_floor: 56000       # Mossaab's minimum
 salary_target: 68000      # ≈ €48k net
 
+# Company tiers (trimodal model): yearly senior salary midpoint that opens each tier.
+# Spain senior base medians, Manfred 2025: Tier 2 €60k, Tier 3 €90k.
+tier2_salary: 60000
+tier3_salary: 90000
+
 # Canonical city -> allowed work modes. "*" = any other city in the market.
 cities:
   barcelona: [onsite, hybrid, remote]

@@ -50,14 +50,15 @@ Then normalise each file:
 
 1. **Companies from `run/passed.json`.** Group the jobs by `dedupe_key`; one company may have several jobs.
 2. **Top up.** If fewer than `daily_target` companies, run the profile's `discovery_queries` with WebSearch. Add companies that match the target profile (growing industry, fintech first, building or modernising platforms, established) and are not already in `run/seen.json`.
-3. **Cap.** Take at most `daily_target` + 2 candidates, so a few that turn out unusable can be dropped.
+3. **Order by tier.** Each job in `run/passed.json` has a `tier` estimated from the ad. Give each company its best job tier, then sort: Tier 3, Tier 2, unknown, Tier 1; within a tier, by the highest role score (`leadpipe rows --kind leads` shows it). Discovery companies count as unknown. Tier 1 companies are still assessed when slots remain: they are never skipped, only taken last.
+4. **Cap.** Take at most `daily_target` + 2 candidates, so a few that turn out unusable can be dropped.
 
 ## 5. Assess
 
 For each candidate, follow `prompts/assess_company.md` and append one `Assessment` object to `run/assessments.json`. Stop once `daily_target` companies have a full assessment.
 
 ```bash
-./leadpipe score --market $MARKET --in run/assessments.json --out run/scored.json
+./leadpipe score --market $MARKET --in run/assessments.json --ads run/passed.json --out run/scored.json
 ./leadpipe rows  --market $MARKET --kind companies --in run/scored.json --out run/company_rows.json
 ./leadpipe rows  --market $MARKET --kind leads     --in run/passed.json --out run/lead_rows.json
 ```
@@ -65,12 +66,12 @@ For each candidate, follow `prompts/assess_company.md` and append one `Assessmen
 Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Leads!A1` with `append_values`.
 
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
-- columns A–Q only;
+- columns A–Q and T–U (`tier`, `tier_basis`);
 - never touch R (`status`) or S (`notes`).
 
 ## 6. Contacts and drafts
 
-For each scored company with `outreach == true`:
+For each scored company with `outreach == true` (the threshold depends on its tier: see `pass_threshold_by_tier`):
 
 1. Follow `prompts/find_contacts.md`. Append the new contacts to the Contacts tab.
 2. For each new contact, follow `prompts/draft_email.md`:
@@ -95,7 +96,8 @@ Append one Run log row: date, market, candidates, gated_pass, gated_excluded, as
 
 Then end the run with a short summary as your reply in this session (do not email it):
 - how many companies were assessed and how many passed;
-- each passing company with its score and the one-line reason;
+- each passing company with its tier, score and the one-line reason;
+- a count of assessed companies by tier;
 - links to the new drafts, with a reminder that they are waiting for review and nothing was sent;
 - any errors, or sources that were skipped.
 

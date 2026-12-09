@@ -50,7 +50,7 @@ func TestCLIEndToEnd(t *testing.T) {
 	steps := [][]string{
 		{"normalize", "--kind", "generic", "--in", "../../testdata/raw/generic.json", "--out", p("jobs.json")},
 		{"gate", "--in", p("jobs.json"), "--seen", p("seen.json"), "--out-pass", p("passed.json"), "--out-excluded", p("excluded.json")},
-		{"score", "--in", "../../testdata/assessments.json", "--out", p("scored.json")},
+		{"score", "--in", "../../testdata/assessments.json", "--ads", p("passed.json"), "--out", p("scored.json")},
 		{"rows", "--kind", "companies", "--in", p("scored.json"), "--out", p("company_rows.json")},
 		{"rows", "--kind", "leads", "--in", p("passed.json"), "--out", p("lead_rows.json")},
 	}
@@ -70,6 +70,13 @@ func TestCLIEndToEnd(t *testing.T) {
 	}
 	if count(t, p("lead_rows.json")) != count(t, p("passed.json")) {
 		t.Errorf("lead rows != passed jobs")
+	}
+	var scored []struct {
+		Tier string `json:"tier"`
+	}
+	b, _ := os.ReadFile(p("scored.json"))
+	if err := json.Unmarshal(b, &scored); err != nil || len(scored) != 2 || scored[1].Tier != "1" {
+		t.Errorf("scored tiers = %+v (err %v); the agency must be tier 1", scored, err)
 	}
 }
 

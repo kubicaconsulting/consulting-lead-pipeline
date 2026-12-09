@@ -62,6 +62,7 @@ func Run(j model.Job, c *config.Config) model.Extracted {
 		Sponsorship:     "unknown",
 		PlatformSignals: keys(text, c.PlatformSignals),
 		SeniorSignals:   keys(j.Desc, c.SeniorSignals),
+		TierHints:       keys(text, c.TierHints),
 		Flags:           []string{},
 	}
 	switch {

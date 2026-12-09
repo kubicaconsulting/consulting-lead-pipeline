@@ -11,16 +11,17 @@ import (
 )
 
 // CompanyColumns is the Companies tab header. status and notes are edited by hand.
+// Columns added later go at the end, so dashboard formulas keep their letters.
 var CompanyColumns = []string{
 	"market", "company", "domain", "website", "industry_tier", "headcount", "funding", "platform",
 	"sponsorship", "local_entity", "company_score", "outreach", "flags", "reason", "sources",
-	"open_roles", "last_assessed", "status", "notes",
+	"open_roles", "last_assessed", "status", "notes", "tier", "tier_basis",
 }
 
 // LeadColumns is the Leads tab header. status and notes are edited by hand.
 var LeadColumns = []string{
 	"market", "posted", "company", "title", "city", "mode", "salary_lo", "salary_hi", "main_stack",
-	"level", "role_score", "flags", "url", "source", "status", "notes",
+	"level", "role_score", "flags", "url", "source", "status", "notes", "tier",
 }
 
 // CompanyRows builds one Companies row per scored assessment.
@@ -32,6 +33,7 @@ func CompanyRows(scored []model.Scored, assessedOn time.Time) [][]any {
 			a.Market, a.Company, a.Domain, a.Website, a.IndustryTier, a.Headcount, a.Funding, a.Platform,
 			a.Sponsorship, a.LocalEntity, round1(s.CompanyScore), yesNo(s.Outreach), strings.Join(s.Flags, ", "),
 			a.Reason, a.Sources, strings.Join(a.OpenRoleURLs, "\n"), assessedOn.Format("2006-01-02"), "new", "",
+			s.Tier, s.TierBasis,
 		})
 	}
 	return rows
@@ -53,6 +55,7 @@ func LeadRows(gated []model.GateResult, roleScores []float64) [][]any {
 		rows = append(rows, []any{
 			j.Market, posted, j.Company, j.Title, x.City, x.Mode, x.SalaryLoYear, x.SalaryHiYear, x.MainStack,
 			x.Level, score, strings.Join(g.Flags, ", "), j.URL, j.Source, "new", "",
+			g.Tier,
 		})
 	}
 	return rows

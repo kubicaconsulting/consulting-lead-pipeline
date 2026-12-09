@@ -10,6 +10,7 @@ import (
 	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/config"
 	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/extract"
 	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/model"
+	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/tier"
 )
 
 var (
@@ -112,6 +113,12 @@ func Run(jobs []model.Job, seen []model.SeenCompany, now time.Time, c *config.Co
 			g.Flags = append(g.Flags, "salary_below_target")
 		}
 
+		t := tier.Classify(JobSignals(j, x), tier.Thresholds{Tier3Salary: c.Tier3Salary, Tier2Salary: c.Tier2Salary})
+		g.Tier, g.TierBasis = t.Tier, t.Basis
+		if hollowTitle(j, x, c) {
+			g.Flags = append(g.Flags, "hollow_title")
+		}
+
 		if recentlyAssessed(j, seen, now, c.ReassessDays) {
 			fail("recently_assessed")
 		}
@@ -175,4 +182,51 @@ func dedupeBatch(jobs []model.Job) []model.Job {
 		}
 	}
 	return out
+}
+
+// JobSignals reads tier signals from one ad. An ad can prove a signal but
+// rarely its absence, so missing evidence stays "unknown" rather than "no".
+func JobSignals(j model.Job, x model.Extracted) tier.Signals {
+	s := tier.Signals{RevenueModel: "unknown", Clients: "unknown", Equity: "unknown", CrossBorder: "unknown"}
+	switch lo, hi := x.SalaryLoYear, x.SalaryHiYear; {
+	case lo > 0 && hi > 0:
+		s.SalaryMidYear = (lo + hi) / 2
+	case hi > 0:
+		s.SalaryMidYear = hi
+	case lo > 0:
+		s.SalaryMidYear = lo
+	}
+	has := func(k string) bool { return slices.Contains(x.TierHints, k) }
+	if has("consulting") {
+		s.Agency, s.RevenueModel = true, "consulting"
+	} else if has("own_product") {
+		s.RevenueModel = "own_product"
+	}
+	if has("international") {
+		s.Clients = "international"
+	}
+	switch {
+	case has("equity_all"):
+		s.Equity = "all"
+	case has("equity"):
+		s.Equity = "seniors"
+	}
+	if x.Sponsorship == "offered" || strings.EqualFold(j.Lang, "en") {
+		s.CrossBorder = "yes"
+	}
+	return s
+}
+
+// hollowTitle: a lead-level title on a maintenance-only role with no seniority
+// signals in the ad (Lesson 2). It is a flag to check, not a gate.
+func hollowTitle(j model.Job, x model.Extracted, c *config.Config) bool {
+	if x.Level != "lead" || len(x.SeniorSignals) > 0 {
+		return false
+	}
+	for _, p := range c.MaintenanceOnly {
+		if regexp.MustCompile("(?i)" + p).MatchString(j.Desc) {
+			return true
+		}
+	}
+	return false
 }

@@ -153,3 +153,57 @@ func TestMinimumOnlySalaryNotExcluded(t *testing.T) {
 		t.Errorf("text min-only: pass=%v reasons=%v flags=%v", g.Pass, g.Reasons, g.Flags)
 	}
 }
+
+func TestJobTierFromDisclosedSalary(t *testing.T) {
+	j := base()
+	j.SalaryText = "95.000€ - 110.000€ brutos/año"
+	g := one(t, j, nil)
+	if g.Tier != "3" || g.TierBasis != "salary" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobTierConsultancyIsTier1(t *testing.T) {
+	j := base()
+	j.Desc += " Somos una consultora tecnológica; trabajarás para nuestro cliente final del sector bancario."
+	g := one(t, j, nil)
+	if g.Tier != "1" || g.TierBasis != "agency" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobTierFromAdSignals(t *testing.T) {
+	j := base()
+	j.Desc += " Our product is used by customers in 40 countries. Stock options for senior engineers."
+	g := one(t, j, nil)
+	if g.Tier != "2" || g.TierBasis != "signals" {
+		t.Errorf("tier=%q basis=%q hints=%v", g.Tier, g.TierBasis, g.X.TierHints)
+	}
+}
+
+func TestJobTierUnknownWithoutEvidence(t *testing.T) {
+	g := one(t, base(), nil)
+	if g.Tier != "unknown" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestHollowLeadTitleFlagged(t *testing.T) {
+	j := base()
+	j.Title = "Lead Backend Engineer"
+	j.Desc = "Maintain and extend existing features of our Go services, following established standards. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if !slices.Contains(g.Flags, "hollow_title") {
+		t.Errorf("flags=%v", g.Flags)
+	}
+}
+
+func TestLeadTitleWithSeniorScopeNotHollow(t *testing.T) {
+	j := base()
+	j.Title = "Lead Backend Engineer"
+	j.Desc = "Maintain and extend our Go services and own system design for the payments platform. Hybrid, 2 days in office."
+	g := one(t, j, nil)
+	if slices.Contains(g.Flags, "hollow_title") {
+		t.Errorf("flags=%v", g.Flags)
+	}
+}

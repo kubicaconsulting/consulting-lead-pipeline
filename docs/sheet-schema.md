@@ -27,10 +27,14 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | last_assessed | YYYY-MM-DD |
 | status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed` |
 | notes | *manual* |
+| tier | `1`, `2`, `3`, `unknown`: the pay market the company benchmarks against |
+| tier_basis | `salary`, `agency`, `signals`, `insufficient`: which rule decided the tier |
+
+`tier` and `tier_basis` come after `notes` so the dashboard formulas keep their column letters.
 
 ## Leads
 
-`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`), notes (*manual*).
+`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`), notes (*manual*), tier (estimated from that ad alone).
 
 ## Contacts
 
@@ -64,4 +68,5 @@ Set up once (Google Sheets syntax). Formulas use whole columns, because appendin
 | B7 | `=COUNTIF(Contacts!I:I,"replied")` |
 | D1 / D2 | "By status" / `=IFERROR(QUERY(Companies!A:S,"select R, count(B) where B is not null group by R label R 'status', count(B) 'companies'",1),"no companies yet")` |
 | G1 / G2 | "Top companies, last 7 days" / `=IFERROR(SORT(FILTER({Companies!B:B,Companies!K:K,Companies!N:N},IF(ISNUMBER(Companies!Q:Q),Companies!Q:Q,IFERROR(DATEVALUE(Companies!Q:Q),0))>=TODAY()-7,ROW(Companies!B:B)>1),2,FALSE),"none yet")` |
+| D12 / D13 | "By tier" / `=IFERROR(QUERY(Companies!A:U,"select T, count(B), avg(K) where B is not null group by T label T 'tier', count(B) 'companies', avg(K) 'avg score'",1),"no tiers yet")` |
 | G24 / G25 | "Recent runs" / `=IFERROR(SORT(FILTER('Run log'!A:L,'Run log'!A:A<>"",ROW('Run log'!A:A)>1),1,FALSE),"no runs yet")` |
