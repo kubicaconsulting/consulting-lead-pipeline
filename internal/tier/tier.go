@@ -1,15 +1,23 @@
 // Package tier estimates which pay market a company benchmarks against, using
 // the trimodal model (Orosz; Manfred for Spain): Tier 1 local, Tier 2 national
-// leaders, Tier 3 regional/global. Disclosed pay is the clearest clue; when it
-// is missing, behaviour signals decide. Companies tend to rate themselves one
-// tier too high, so slogans are never a signal.
+// leaders, Tier 3 regional/global.
+//
+// Every signal adds or removes points, and disclosed salary is one signal
+// among them: the clearest single clue, but never decisive alone. Companies
+// tend to rate themselves one tier too high, so slogans are never a signal.
 package tier
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+)
 
 // Signals are the facts a tier is estimated from. String fields take
 // "unknown" (or "") when there is no evidence.
 type Signals struct {
 	SalaryMidYear float64 // highest disclosed yearly salary midpoint, 0 if none
-	Agency        bool    // consultancy, staffing or outsourcing: Tier 1 as an employer
+	Agency        bool    // consultancy, staffing or outsourcing (same as RevenueModel consulting)
 	RevenueModel  string  // own_product|consulting|it_support|unknown
 	Clients       string  // international|national|unknown
 	Equity        string  // all|seniors|none|unknown
@@ -22,49 +30,113 @@ type Thresholds struct {
 	Tier2Salary float64
 }
 
-// Result is a tier ("1", "2", "3" or "unknown") and what decided it
-// (salary|agency|signals|insufficient).
+// Result is a tier ("1", "2", "3" or "unknown"), its points, and a readable
+// basis: "auto 2: salary €74k, own product, …", or "insufficient: …".
 type Result struct {
-	Tier  string `json:"tier"`
-	Basis string `json:"tier_basis"`
+	Tier  string  `json:"tier"`
+	Score float64 `json:"tier_score"`
+	Basis string  `json:"tier_basis"`
 }
 
-// Classify applies, in order: disclosed salary, agency, behaviour signals.
-// Fewer than two known signals give "unknown" rather than a guess.
+// Points per signal, and the tier cut-offs.
+const (
+	tier3Points = 6
+	tier2Points = 2
+)
+
+// Classify adds up the points of every known signal:
+//
+//	salary ≥ Tier 3 median +3, ≥ Tier 2 median +1, below −2 (counts as two signals)
+//	own product +1 · consultancy −4 (counts as two) · IT for a non-tech business 0
+//	international clients +1 · national 0
+//	equity for all +3 · for seniors +1 · none 0
+//	cross-border hiring +1 · local only 0
+//
+// 6 or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two
+// known signals give "unknown" rather than a guess.
 func Classify(s Signals, th Thresholds) Result {
-	if s.SalaryMidYear > 0 {
-		switch {
-		case s.SalaryMidYear >= th.Tier3Salary:
-			return Result{"3", "salary"}
-		case s.SalaryMidYear >= th.Tier2Salary:
-			return Result{"2", "salary"}
-		default:
-			return Result{"1", "salary"}
-		}
-	}
-	if s.Agency {
-		return Result{"1", "agency"}
-	}
-	known, score := 0, 0
-	note := func(v string, pts map[string]int) {
-		if v == "" || v == "unknown" {
-			return
-		}
+	known, score := 0, 0.0
+	var used []string
+	add := func(pts float64, label string) {
 		known++
-		score += pts[v]
+		score += pts
+		used = append(used, label)
 	}
-	note(s.RevenueModel, map[string]int{"own_product": 1})
-	note(s.Clients, map[string]int{"international": 1})
-	note(s.Equity, map[string]int{"seniors": 1, "all": 3})
-	note(s.CrossBorder, map[string]int{"yes": 1})
+
+	if v := s.SalaryMidYear; v > 0 {
+		known++ // pay is the clearest clue: it counts as two signals
+		label := fmt.Sprintf("salary €%.0fk", v/1000)
+		switch {
+		case v >= th.Tier3Salary:
+			add(3, label)
+		case v >= th.Tier2Salary:
+			add(1, label)
+		default:
+			add(-2, label)
+		}
+	}
+	rev := s.RevenueModel
+	if s.Agency {
+		rev = "consulting"
+	}
+	switch rev {
+	case "own_product":
+		add(1, "own product")
+	case "consulting":
+		known++ // consultancies are Tier 1 as employers: counts as two signals
+		add(-4, "consultancy")
+	case "it_support":
+		add(0, "IT for a non-tech business")
+	}
+	switch s.Clients {
+	case "international":
+		add(1, "international clients")
+	case "national":
+		add(0, "national clients")
+	}
+	switch s.Equity {
+	case "all":
+		add(3, "equity for all")
+	case "seniors":
+		add(1, "equity for seniors")
+	case "none":
+		add(0, "no equity")
+	}
+	switch s.CrossBorder {
+	case "yes":
+		add(1, "cross-border hiring")
+	case "no":
+		add(0, "local hiring only")
+	}
+
+	list := strings.Join(used, ", ")
 	if known < 2 {
-		return Result{"unknown", "insufficient"}
+		if list == "" {
+			list = "no signals"
+		}
+		return Result{Tier: "unknown", Score: score, Basis: "insufficient: " + list}
 	}
+	t := "1"
 	switch {
-	case score >= 5:
-		return Result{"3", "signals"}
-	case score >= 2:
-		return Result{"2", "signals"}
+	case score >= tier3Points:
+		t = "3"
+	case score >= tier2Points:
+		t = "2"
 	}
-	return Result{"1", "signals"}
+	return Result{Tier: t, Score: score, Basis: fmt.Sprintf("auto %s: %s", t, list)}
+}
+
+var autoRe = regexp.MustCompile(`\bauto ([123])\b`)
+
+// AutoTier reads the pipeline's own tier back from a tier_basis cell: the number
+// after "auto", "unknown" for an insufficient basis, "" when there is none.
+// A tier cell that differs from it was changed by hand.
+func AutoTier(basis string) string {
+	if m := autoRe.FindStringSubmatch(basis); m != nil {
+		return m[1]
+	}
+	if strings.HasPrefix(basis, "insufficient") {
+		return "unknown"
+	}
+	return ""
 }

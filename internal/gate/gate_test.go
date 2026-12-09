@@ -154,11 +154,21 @@ func TestMinimumOnlySalaryNotExcluded(t *testing.T) {
 	}
 }
 
-func TestJobTierFromDisclosedSalary(t *testing.T) {
+func TestJobSalaryAloneGivesTier2(t *testing.T) {
 	j := base()
 	j.SalaryText = "95.000€ - 110.000€ brutos/año"
 	g := one(t, j, nil)
-	if g.Tier != "3" || g.TierBasis != "salary" {
+	if g.Tier != "2" || g.TierBasis != "auto 2: salary €102k" {
+		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
+	}
+}
+
+func TestJobSalaryPlusGlobalSignalsGivesTier3(t *testing.T) {
+	j := base()
+	j.SalaryText = "95.000€ - 110.000€ brutos/año"
+	j.Desc += " Our product is used by customers in 40 countries. Stock options for senior engineers."
+	g := one(t, j, nil)
+	if g.Tier != "3" {
 		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
 	}
 }
@@ -167,7 +177,7 @@ func TestJobTierConsultancyIsTier1(t *testing.T) {
 	j := base()
 	j.Desc += " Somos una consultora tecnológica; trabajarás para nuestro cliente final del sector bancario."
 	g := one(t, j, nil)
-	if g.Tier != "1" || g.TierBasis != "agency" {
+	if g.Tier != "1" || g.TierBasis != "auto 1: consultancy" {
 		t.Errorf("tier=%q basis=%q", g.Tier, g.TierBasis)
 	}
 }
@@ -176,7 +186,7 @@ func TestJobTierFromAdSignals(t *testing.T) {
 	j := base()
 	j.Desc += " Our product is used by customers in 40 countries. Stock options for senior engineers."
 	g := one(t, j, nil)
-	if g.Tier != "2" || g.TierBasis != "signals" {
+	if g.Tier != "2" || g.TierBasis != "auto 2: own product, international clients, equity for seniors" {
 		t.Errorf("tier=%q basis=%q hints=%v", g.Tier, g.TierBasis, g.X.TierHints)
 	}
 }

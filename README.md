@@ -41,11 +41,21 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 - excluded if the ad doesn't use Python, Go or Node.js/TypeScript (only these three stacks are tracked; others are ignored);
 - excluded if the company was assessed in the last 60 days, unless it has posted a new matching role.
 
-**Company tier.** Every company and every ad is marked Tier 1, 2, 3 or unknown, after the trimodal pay model: Tier 1 benchmarks pay against local companies, Tier 2 against national market leaders, Tier 3 against global companies.
-- A disclosed salary decides first: a yearly midpoint of €90k or more is Tier 3, €60k or more is Tier 2, anything lower is Tier 1 (Spain senior medians; `tier2_salary` / `tier3_salary` in the market profile).
-- Consultancies, staffing and outsourcing firms are Tier 1 as employers.
-- Otherwise four signals decide: own product, international clients, equity (for seniors, or for every engineer), cross-border hiring. Research fills them; the company's ads fill any left unknown.
-- With fewer than two known signals the tier is `unknown` rather than a guess. `tier_basis` says which rule decided.
+**Company tier.** Every company and every ad is marked Tier 1, 2, 3 or unknown, after the trimodal pay model: Tier 1 benchmarks pay against local companies, Tier 2 against national market leaders, Tier 3 against global companies. The tier comes from all the signals together; salary is one of them, never decisive alone.
+
+| Signal | Points |
+|---|---|
+| Disclosed salary midpoint (counts as two signals) | ≥ €90k +3 · ≥ €60k +1 · below −2 |
+| Business model | own product +1 · IT for a non-tech business 0 · consultancy/outsourcing −4 (counts as two) |
+| Clients | international +1 · national 0 |
+| Equity | for every engineer +3 · for seniors +1 · none 0 |
+| Hiring | cross-border / English / relocation +1 · local only 0 |
+
+- 6 points or more is Tier 3, 2 or more Tier 2, anything lower Tier 1. Fewer than two known signals give `unknown`.
+- Research fills the signals; the company's ads fill any left unknown, and the highest salary its ads disclose counts.
+- `tier_basis` lists the signals used, e.g. `auto 2: salary €74k, own product, international clients, equity for seniors`.
+- **Manual override.** The tier column in the tracker is a dropdown. Change it and the next run keeps your choice (`tier_basis` becomes `manual; auto …`) and scores the company with your tier.
+- Salary thresholds are the Spain senior medians, `tier2_salary` / `tier3_salary` in the market profile.
 
 **Company score (decides outreach).** Scored out of 100:
 

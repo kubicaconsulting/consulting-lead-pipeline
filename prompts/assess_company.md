@@ -21,6 +21,7 @@ Fill every field. Use `unknown` (or `0` for headcount) whenever the evidence is 
 | `clients` | `international`, `national`, `unknown` | Tier signal. `international` only with evidence of customers outside the market (countries served, foreign offices, international customer logos). |
 | `equity` | `all`, `seniors`, `none`, `unknown` | Tier signal. `all`: careers page or ads say every engineer gets equity, RSUs or options. `seniors`: equity mentioned only for senior or lead roles, or without saying who gets it. |
 | `cross_border` | `yes`, `no`, `unknown` | Tier signal. `yes`: hires across borders, English as working language, or relocation support. `no`: local-only hiring in the local language. |
+| `tier_override` | `1`, `2`, `3`, or leave out | Only when the runbook's *Manual tiers* rule says the tier was set by hand in the sheet. Never set it from research. |
 | `open_role_urls` | URLs | Matching ads from this run, plus any matching backend role on its careers page |
 | `reason` | one sentence | What makes this company a fit or not, citing the strongest fact |
 | `sources` | URLs, space-separated | Every page used |

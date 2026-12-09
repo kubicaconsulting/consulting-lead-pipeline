@@ -1,54 +1,101 @@
 package tier
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 var th = Thresholds{Tier3Salary: 90000, Tier2Salary: 60000}
 
-func TestDisclosedSalaryDecides(t *testing.T) {
-	cases := []struct {
-		mid  float64
-		want string
-	}{{95000, "3"}, {90000, "3"}, {70000, "2"}, {60000, "2"}, {52000, "1"}}
-	for _, c := range cases {
-		// Signals point to Tier 3, but disclosed pay is the clearest clue.
-		r := Classify(Signals{SalaryMidYear: c.mid, RevenueModel: "own_product", Clients: "international", Equity: "all", CrossBorder: "yes"}, th)
-		if r.Tier != c.want || r.Basis != "salary" {
-			t.Errorf("mid %v: got %+v, want tier %s by salary", c.mid, r, c.want)
+func sig(mods ...func(*Signals)) Signals {
+	s := Signals{RevenueModel: "unknown", Clients: "unknown", Equity: "unknown", CrossBorder: "unknown"}
+	for _, m := range mods {
+		m(&s)
+	}
+	return s
+}
+
+func salary(v float64) func(*Signals) { return func(s *Signals) { s.SalaryMidYear = v } }
+func product(s *Signals)              { s.RevenueModel = "own_product" }
+func itSupport(s *Signals)            { s.RevenueModel = "it_support" }
+func consulting(s *Signals)           { s.RevenueModel = "consulting" }
+func intl(s *Signals)                 { s.Clients = "international" }
+func national(s *Signals)             { s.Clients = "national" }
+func equity(v string) func(*Signals) {
+	return func(s *Signals) { s.Equity = v }
+}
+func cross(v string) func(*Signals) { return func(s *Signals) { s.CrossBorder = v } }
+
+func check(t *testing.T, name string, s Signals, want string) Result {
+	t.Helper()
+	r := Classify(s, th)
+	if r.Tier != want {
+		t.Errorf("%s: tier %q, want %q (score %v, basis %q)", name, r.Tier, want, r.Score, r.Basis)
+	}
+	return r
+}
+
+// Salary is one signal among several: it never decides alone.
+func TestSalaryAloneIsNotEnoughForTier3(t *testing.T) {
+	check(t, "95k only", sig(salary(95000)), "2")
+}
+
+func TestHighSalaryPlusGlobalSignalsIsTier3(t *testing.T) {
+	check(t, "Affirm-like", sig(salary(104000), product, intl, equity("all"), cross("yes")), "3")
+	check(t, "95k, product, intl, seniors equity", sig(salary(95000), product, intl, equity("seniors")), "3")
+}
+
+func TestTier2SalaryWithStrongSignalsStaysTier2(t *testing.T) {
+	// 65k is Tier 2 pay; equity for seniors only is the Tier 2 structure.
+	check(t, "65k scaleup", sig(salary(65000), product, intl, equity("seniors"), cross("yes")), "2")
+}
+
+func TestSignalsWithoutSalary(t *testing.T) {
+	check(t, "global", sig(product, intl, equity("all"), cross("yes")), "3")
+	check(t, "scaleup", sig(product, intl, equity("seniors"), cross("no")), "2")
+	check(t, "bank IT", sig(itSupport, national, equity("none"), cross("no")), "1")
+}
+
+func TestLowSalaryPullsDown(t *testing.T) {
+	check(t, "bank at 50k", sig(salary(50000), itSupport, national), "1")
+	check(t, "product at 55k", sig(salary(55000), product, intl, equity("seniors")), "1")
+}
+
+func TestConsultancyIsTier1EvenWithGoodSignals(t *testing.T) {
+	check(t, "consultancy", sig(consulting, intl, equity("all"), cross("yes")), "1")
+	check(t, "Agency flag", Signals{Agency: true, Clients: "international", Equity: "all", CrossBorder: "yes"}, "1")
+}
+
+func TestTooFewSignalsIsUnknown(t *testing.T) {
+	r := check(t, "one signal", sig(product), "unknown")
+	if !strings.HasPrefix(r.Basis, "insufficient") {
+		t.Errorf("basis = %q", r.Basis)
+	}
+}
+
+func TestBasisNamesTheSignalsUsed(t *testing.T) {
+	r := Classify(sig(salary(74000), product, intl, equity("seniors")), th)
+	want := "auto 2: salary €74k, own product, international clients, equity for seniors"
+	if r.Basis != want {
+		t.Errorf("basis = %q, want %q", r.Basis, want)
+	}
+}
+
+func TestAutoTierReadsBasis(t *testing.T) {
+	cases := map[string]string{
+		"auto 2: salary €74k, own product": "2",
+		"manual; auto 3: own product":      "3",
+		"insufficient: own product":        "unknown",
+		"":                                 "",
+	}
+	for basis, want := range cases {
+		if got := AutoTier(basis); got != want {
+			t.Errorf("AutoTier(%q) = %q, want %q", basis, got, want)
 		}
 	}
 }
 
-func TestAgencyIsTier1WithoutSalary(t *testing.T) {
-	r := Classify(Signals{Agency: true, Clients: "international", Equity: "all", CrossBorder: "yes"}, th)
-	if r.Tier != "1" || r.Basis != "agency" {
-		t.Errorf("got %+v", r)
-	}
-}
-
-func TestSignalsTier3(t *testing.T) {
-	r := Classify(Signals{RevenueModel: "own_product", Clients: "international", Equity: "all", CrossBorder: "yes"}, th)
-	if r.Tier != "3" || r.Basis != "signals" {
-		t.Errorf("got %+v", r)
-	}
-}
-
-func TestSignalsTier2(t *testing.T) {
-	r := Classify(Signals{RevenueModel: "own_product", Clients: "international", Equity: "seniors", CrossBorder: "no"}, th)
-	if r.Tier != "2" || r.Basis != "signals" {
-		t.Errorf("got %+v", r)
-	}
-}
-
-func TestSignalsTier1(t *testing.T) {
-	r := Classify(Signals{RevenueModel: "it_support", Clients: "national", Equity: "none", CrossBorder: "no"}, th)
-	if r.Tier != "1" || r.Basis != "signals" {
-		t.Errorf("got %+v", r)
-	}
-}
-
-func TestTooFewKnownSignalsIsUnknown(t *testing.T) {
-	r := Classify(Signals{RevenueModel: "own_product", Clients: "unknown", Equity: "", CrossBorder: "unknown"}, th)
-	if r.Tier != "unknown" || r.Basis != "insufficient" {
-		t.Errorf("got %+v", r)
-	}
+func TestConsultancyAloneIsEnoughForTier1(t *testing.T) {
+	// Consultancies are Tier 1 as employers (Manfred): strong enough to count as two signals.
+	check(t, "agency only", Signals{Agency: true}, "1")
 }

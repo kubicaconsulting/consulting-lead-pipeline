@@ -18,11 +18,17 @@ func Company(a model.Assessment, c *config.Config) model.Scored {
 // CompanyWithAds scores one assessment. Its tier uses the assessment's signals,
 // filled in from the company's own ads in gated (matched by dedupe key) where the
 // assessment says unknown, and the highest salary those ads disclose.
+// A valid TierOverride (chosen by hand in the tracker) replaces the computed
+// tier, for the score and the threshold alike.
 // Outreach needs the threshold for the company's tier and a local legal entity
 // that is not known to be missing; every outreach company is flagged
 // survival_check, a reminder to ask the survival questions on the first call.
 func CompanyWithAds(a model.Assessment, gated []model.GateResult, c *config.Config) model.Scored {
 	t := tier.Classify(companySignals(a, gated), tier.Thresholds{Tier3Salary: c.Tier3Salary, Tier2Salary: c.Tier2Salary})
+	switch a.TierOverride {
+	case "1", "2", "3": // set by hand in the tracker: keep the computed basis for reference
+		t.Tier, t.Basis = a.TierOverride, "manual; "+t.Basis
+	}
 	sub := map[string]float64{
 		"tier":        tierScore(t.Tier, c),
 		"industry":    industry(a.IndustryTier, c),

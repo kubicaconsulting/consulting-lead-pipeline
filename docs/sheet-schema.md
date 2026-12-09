@@ -27,14 +27,16 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | last_assessed | YYYY-MM-DD |
 | status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed` |
 | notes | *manual* |
-| tier | `1`, `2`, `3`, `unknown`: the pay market the company benchmarks against |
-| tier_basis | `salary`, `agency`, `signals`, `insufficient`: which rule decided the tier |
+| tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
+| tier_basis | The signals behind the computed tier: `auto 2: …`, `insufficient: …`, or `manual; auto 1: …` once you have overridden it |
 
 `tier` and `tier_basis` come after `notes` so the dashboard formulas keep their column letters.
 
 ## Leads
 
-`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`), notes (*manual*), tier (estimated from that ad alone).
+`leadpipe rows --kind leads` produces: market, posted, company, title, city, mode, salary_lo, salary_hi, main_stack, level, role_score, flags, url, source, status (*manual*, starts `new`), notes (*manual*), tier (estimated from that ad alone; same dropdown and colours as Companies).
+
+**Tier colours** (conditional formatting on Companies!T and Leads!Q): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
 
 ## Contacts
 

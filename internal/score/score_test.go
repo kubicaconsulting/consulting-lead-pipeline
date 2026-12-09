@@ -3,10 +3,12 @@ package score
 import (
 	"math"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/config"
 	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/model"
+	"github.com/kubicaconsulting/consulting-lead-pipeline/internal/tier"
 )
 
 func cfg(t *testing.T) *config.Config {
@@ -140,15 +142,18 @@ func TestOutreachCompaniesGetSurvivalCheck(t *testing.T) {
 	}
 }
 
-func TestAdSalaryDecidesCompanyTier(t *testing.T) {
-	a := model.Assessment{Company: "Acme", IndustryTier: "fintech", Platform: "both", LocalEntity: "yes"}
+func TestAdSalaryAddsToResearchSignals(t *testing.T) {
+	a := model.Assessment{Company: "Acme", IndustryTier: "fintech", Platform: "both", LocalEntity: "yes", RevenueModel: "own_product", Clients: "international", Equity: "seniors"}
+	if s := Company(a, cfg(t)); s.Tier != "2" {
+		t.Fatalf("without ads: tier=%q basis=%q", s.Tier, s.TierBasis)
+	}
 	ads := []model.GateResult{
 		{Job: model.Job{Company: "Acme"}, X: model.Extracted{SalaryLoYear: 90000, SalaryHiYear: 110000}},
 		{Job: model.Job{Company: "Acme"}, X: model.Extracted{SalaryLoYear: 50000, SalaryHiYear: 60000}},
 		{Job: model.Job{Company: "Other"}, X: model.Extracted{SalaryLoYear: 30000, SalaryHiYear: 40000}},
 	}
-	s := CompanyWithAds(a, ads, cfg(t))
-	if s.Tier != "3" || s.TierBasis != "salary" {
+	s := CompanyWithAds(a, ads, cfg(t)) // highest ad midpoint €100k: +3
+	if s.Tier != "3" || s.TierBasis != "auto 3: salary €100k, own product, international clients, equity for seniors" {
 		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
 	}
 }
@@ -157,14 +162,14 @@ func TestAdHintsFillUnknownAssessmentFields(t *testing.T) {
 	a := model.Assessment{Company: "Acme", IndustryTier: "fintech", Platform: "both", LocalEntity: "yes", RevenueModel: "own_product", Clients: "unknown", Equity: "unknown", CrossBorder: "unknown"}
 	ads := []model.GateResult{{Job: model.Job{Company: "Acme SL", Lang: "en"}, X: model.Extracted{TierHints: []string{"international", "equity_all"}}}}
 	s := CompanyWithAds(a, ads, cfg(t))
-	if s.Tier != "3" || s.TierBasis != "signals" {
+	if s.Tier != "3" || tier.AutoTier(s.TierBasis) != "3" {
 		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
 	}
 }
 
 func TestAgencyIndustryIsTier1(t *testing.T) {
 	s := Company(model.Assessment{IndustryTier: "agency_outsourcing", LocalEntity: "yes"}, cfg(t))
-	if s.Tier != "1" || s.TierBasis != "agency" {
+	if s.Tier != "1" || s.TierBasis != "auto 1: consultancy" {
 		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
 	}
 }
@@ -184,7 +189,28 @@ func TestAdConsultingWordDoesNotOverrideResearch(t *testing.T) {
 	a := model.Assessment{Company: "Acme", IndustryTier: "fintech", RevenueModel: "own_product", Clients: "international", Equity: "seniors", CrossBorder: "yes", LocalEntity: "yes"}
 	ads := []model.GateResult{{Job: model.Job{Company: "Acme"}, X: model.Extracted{TierHints: []string{"consulting"}}}}
 	s := CompanyWithAds(a, ads, cfg(t))
-	if s.Tier != "2" || s.TierBasis != "signals" {
+	if s.Tier != "2" || s.TierBasis != "auto 2: own product, international clients, equity for seniors, cross-border hiring" {
+		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
+	}
+}
+
+func TestManualTierOverrideWins(t *testing.T) {
+	a := tier1("product") // auto Tier 1, score 70: below the Tier 1 bar of 80
+	a.TierOverride = "2"
+	s := Company(a, cfg(t))
+	if s.Tier != "2" || !strings.HasPrefix(s.TierBasis, "manual; auto 1: ") {
+		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
+	}
+	// Tier 2 sub-score (0.85×25) and the Tier 2 bar (65) now apply.
+	if !near(s.CompanyScore, 70-7.5+21.25) || !s.Outreach {
+		t.Errorf("score=%v outreach=%v", s.CompanyScore, s.Outreach)
+	}
+}
+
+func TestInvalidTierOverrideIgnored(t *testing.T) {
+	a := tier1("product")
+	a.TierOverride = "tier two"
+	if s := Company(a, cfg(t)); s.Tier != "1" || strings.HasPrefix(s.TierBasis, "manual") {
 		t.Errorf("tier=%q basis=%q", s.Tier, s.TierBasis)
 	}
 }

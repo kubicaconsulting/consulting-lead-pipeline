@@ -58,7 +58,7 @@ Then normalise each file:
 For each candidate, follow `prompts/assess_company.md` and append one `Assessment` object to `run/assessments.json`. Stop once `daily_target` companies have a full assessment.
 
 ```bash
-./leadpipe score --market $MARKET --in run/assessments.json --ads run/passed.json --out run/scored.json
+./leadpipe score --market $MARKET --in run/assessments.json --ads run/passed.json --out run/scored.json   # tier_override, if any, comes from the sheet (see Manual tiers)
 ./leadpipe rows  --market $MARKET --kind companies --in run/scored.json --out run/company_rows.json
 ./leadpipe rows  --market $MARKET --kind leads     --in run/passed.json --out run/lead_rows.json
 ```
@@ -68,6 +68,8 @@ Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Le
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
 - columns A–Q and T–U (`tier`, `tier_basis`);
 - never touch R (`status`) or S (`notes`).
+
+**Manual tiers.** The `tier` column (T) is a dropdown Mossaab can change by hand. Before assessing a company already in the sheet, read its T and U cells. If T differs from the number after `auto` in U (for example T = `2`, U = `auto 1: …`), the tier was set by hand: copy T into the assessment's `tier_override` field. The score then uses that tier, and U becomes `manual; auto …`, so the override is kept on every later run. Never write a tier over a manual one by any other route.
 
 ## 6. Contacts and drafts
 

@@ -53,7 +53,7 @@ type GateResult struct {
 	Flags     []string  `json:"flags"`
 	DedupeKey string    `json:"dedupe_key"`
 	Tier      string    `json:"tier"`       // 1|2|3|unknown, estimated from this ad alone
-	TierBasis string    `json:"tier_basis"` // salary|agency|signals|insufficient
+	TierBasis string    `json:"tier_basis"` // "auto 2: …" or "insufficient: …": the signals that decided it
 }
 
 // Assessment is Claude's structured research on one company.
@@ -62,16 +62,17 @@ type Assessment struct {
 	Domain       string   `json:"domain"`
 	Market       string   `json:"market"`
 	Website      string   `json:"website"`
-	IndustryTier string   `json:"industry_tier"` // key in Config.Industries, or "unknown"
-	Headcount    int      `json:"headcount"`     // 0 = unknown
-	Funding      string   `json:"funding"`       // seed|a|b|c_plus|public|group|bootstrapped|unknown
-	Platform     string   `json:"platform"`      // scale|modernise|both|product|maintenance|unknown
-	Sponsorship  string   `json:"sponsorship"`   // offered|prior|unknown|none
-	LocalEntity  string   `json:"local_entity"`  // yes|no|unknown
-	RevenueModel string   `json:"revenue_model"` // own_product|consulting|it_support|unknown (tier signal)
-	Clients      string   `json:"clients"`       // international|national|unknown (tier signal)
-	Equity       string   `json:"equity"`        // all|seniors|none|unknown (tier signal)
-	CrossBorder  string   `json:"cross_border"`  // yes|no|unknown: hires across borders, English working language (tier signal)
+	IndustryTier string   `json:"industry_tier"`           // key in Config.Industries, or "unknown"
+	Headcount    int      `json:"headcount"`               // 0 = unknown
+	Funding      string   `json:"funding"`                 // seed|a|b|c_plus|public|group|bootstrapped|unknown
+	Platform     string   `json:"platform"`                // scale|modernise|both|product|maintenance|unknown
+	Sponsorship  string   `json:"sponsorship"`             // offered|prior|unknown|none
+	LocalEntity  string   `json:"local_entity"`            // yes|no|unknown
+	RevenueModel string   `json:"revenue_model"`           // own_product|consulting|it_support|unknown (tier signal)
+	Clients      string   `json:"clients"`                 // international|national|unknown (tier signal)
+	Equity       string   `json:"equity"`                  // all|seniors|none|unknown (tier signal)
+	CrossBorder  string   `json:"cross_border"`            // yes|no|unknown: hires across borders, English working language (tier signal)
+	TierOverride string   `json:"tier_override,omitempty"` // 1|2|3 chosen by hand in the tracker; wins over the computed tier
 	OpenRoleURLs []string `json:"open_role_urls"`
 	Reason       string   `json:"reason"`
 	Sources      string   `json:"sources"`
@@ -84,7 +85,7 @@ type Scored struct {
 	Breakdown    map[string]float64 `json:"breakdown"`
 	Outreach     bool               `json:"outreach"`
 	Tier         string             `json:"tier"`       // 1|2|3|unknown
-	TierBasis    string             `json:"tier_basis"` // salary|agency|signals|insufficient
+	TierBasis    string             `json:"tier_basis"` // "auto 2: salary €74k, own product, …", "manual; auto 1: …" or "insufficient: …"
 	Flags        []string           `json:"flags"`
 }
 
