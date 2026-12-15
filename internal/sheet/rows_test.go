@@ -117,3 +117,21 @@ func TestRowValuesFollowHeaders(t *testing.T) {
 		}
 	}
 }
+
+func TestOtherRoleRows(t *testing.T) {
+	g := model.GateResult{Job: model.Job{Title: "Staff Engineer", Company: "Acme", Market: "es", URL: "u"},
+		X: model.Extracted{Level: "lead"}, Track: "staff", Tier: "3", Pass: true}
+	rows := OtherRoleRows([]model.GateResult{g}, []float64{77.77})
+	if len(rows[0]) != len(OtherRoleColumns) {
+		t.Fatalf("cols=%d want %d", len(rows[0]), len(OtherRoleColumns))
+	}
+	r := rows[0]
+	if r[col(OtherRoleColumns, "track")] != "staff" || r[col(OtherRoleColumns, "role_score")] != 77.8 {
+		t.Errorf("row = %v", r)
+	}
+	// The rank formulas must point at this tab's own tier (D) and status (F) columns.
+	if !strings.Contains(r[col(OtherRoleColumns, "tier_rank")].(string), "INDEX(D:D") ||
+		!strings.Contains(r[col(OtherRoleColumns, "status_rank")].(string), "INDEX(F:F") {
+		t.Errorf("rank formulas = %v / %v", r[col(OtherRoleColumns, "tier_rank")], r[col(OtherRoleColumns, "status_rank")])
+	}
+}

@@ -3,7 +3,7 @@
 //	leadpipe normalize --kind linkedin --in raw.json --out jobs.json
 //	leadpipe gate      --in jobs.json --seen seen.json --out-pass passed.json --out-excluded excluded.json
 //	leadpipe score     --in assessments.json --ads passed.json --out scored.json
-//	leadpipe rows      --kind companies|leads --in <file> --out rows.json
+//	leadpipe rows      --kind companies|leads|other --in <file> --out rows.json
 //
 // Every command takes --market (default es) and --config (default ./config).
 package main
@@ -163,7 +163,7 @@ func scoreCmd(args []string) error {
 
 func rows(args []string) error {
 	f := newFlags("rows")
-	kind := f.fs.String("kind", "companies", "companies (from scored.json) or leads (from passed.json)")
+	kind := f.fs.String("kind", "companies", "companies (from scored.json), leads or other (both from passed.json: core ads go to leads, staff/solutions/consulting ads to other)")
 	in := f.fs.String("in", "", "input JSON")
 	out := f.fs.String("out", "rows.json", "rows JSON (array of arrays, sheet column order)")
 	if err := f.fs.Parse(args); err != nil {
@@ -180,14 +180,23 @@ func rows(args []string) error {
 			return err
 		}
 		return write(*out, sheet.CompanyRows(s, time.Now()))
-	case "leads":
-		var g []model.GateResult
-		if err := read(*in, &g); err != nil {
+	case "leads", "other":
+		var all []model.GateResult
+		if err := read(*in, &all); err != nil {
 			return err
+		}
+		g := []model.GateResult{}
+		for _, r := range all {
+			if r.Core() == (*kind == "leads") {
+				g = append(g, r)
+			}
 		}
 		scores := make([]float64, len(g))
 		for i := range g {
 			scores[i] = score.Role(g[i], cfg)
+		}
+		if *kind == "other" {
+			return write(*out, sheet.OtherRoleRows(g, scores))
 		}
 		return write(*out, sheet.LeadRows(g, scores))
 	}

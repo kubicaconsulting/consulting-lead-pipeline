@@ -65,6 +65,19 @@ stack_noise: ['\bgo (to|live|beyond|through|ahead|further|out|back|above)\b', '\
 junior_title: ['\bjunior\b', '\bjr\.?\b', '\btrainee\b', '\bintern\b', '\binternship\b', 'pr[aá]cticas', 'becari', '\bgraduate\b', '\bmid[- ]?level\b', '\bsemi[- ]?senior\b']
 senior_title: ['\bsenior\b', '\bs[eé]nior\b', '\bsr\.?(\s|$)', '\bexpert\b', '\bexperto\b']
 lead_title: ['\bstaff\b', '\bprincipal\b', '\blead\b', '\bl[ií]der\b', '\bhead of\b', '\barchitect\b', '\barquitect']
+# Role tracks. An ad on one of these tracks goes to the "Other senior roles" tab
+# instead of Leads, with the same gates, tier, role score, company assessment and
+# cleanup. Checked in order, first match wins; title patterns read the title,
+# desc patterns the description. An ad that matches none is "core" (Leads tab).
+role_tracks:
+  - name: solutions
+    title: ['solutions? (architect|engineer|consultant)', 'arquitect[oa] de soluciones', 'ingenier[oa] de soluciones', '\bpre-?sales\b', '\bpreventa\b', '\bsales engineer\b']
+  - name: consulting
+    title: ['\bconsultant\b', '\bconsultor', '\bfractional\b', '\binterim\b', '\bfreelancer?\b', '\bcontractor\b', '\baut[oó]nomo\b']
+    desc: ['\bfractional (cto|vp|head)', '\bfreelance (contract|basis|role|position)', '\b(day|daily) rate\b', 'tarifa diaria', '\b(b2b|freelance|contractor) contract\b', '\b(inside|outside) ir35\b']
+  - name: staff
+    title: ['\bstaff (software |backend |platform )?(engineer|developer)', '\bprincipal (software |backend |platform )?(engineer|developer)']
+
 em_title: ['engineering manager', 'manager de ingenier', 'jefe de (equipo|desarrollo)']
 
 platform_signals:

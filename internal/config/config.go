@@ -20,6 +20,15 @@ type SourceCfg struct {
 	Input   map[string]any `yaml:"input"`   // actor input template
 }
 
+// RoleTrack routes ads to the "Other senior roles" tab: an ad belongs to the
+// first track whose title patterns match its title, or whose desc patterns
+// match its description. Ads that match no track are "core" and go to Leads.
+type RoleTrack struct {
+	Name  string   `yaml:"name"`
+	Title []string `yaml:"title"`
+	Desc  []string `yaml:"desc"`
+}
+
 // Config is global settings merged with one market profile.
 type Config struct {
 	Market       string `yaml:"market"`
@@ -43,12 +52,13 @@ type Config struct {
 	SponsorOffered []string `yaml:"sponsor_offered"`
 	SponsorRefused []string `yaml:"sponsor_refused"`
 
-	JuniorTitle    []string `yaml:"junior_title"`
-	SeniorTitle    []string `yaml:"senior_title"`
-	LeadTitle      []string `yaml:"lead_title"`
-	EMTitle        []string `yaml:"em_title"`
-	SeniorYears    int      `yaml:"senior_years"`    // minimum years: implies senior; a lower stated minimum is excluded
-	PreferredYears int      `yaml:"preferred_years"` // years that rank a role higher
+	JuniorTitle    []string    `yaml:"junior_title"`
+	SeniorTitle    []string    `yaml:"senior_title"`
+	LeadTitle      []string    `yaml:"lead_title"`
+	EMTitle        []string    `yaml:"em_title"`
+	RoleTracks     []RoleTrack `yaml:"role_tracks"`     // ordered; first match wins
+	SeniorYears    int         `yaml:"senior_years"`    // minimum years: implies senior; a lower stated minimum is excluded
+	PreferredYears int         `yaml:"preferred_years"` // years that rank a role higher
 
 	Stacks          map[string]string  `yaml:"stacks"` // stack key -> regex
 	TargetStacks    []string           `yaml:"target_stacks"`

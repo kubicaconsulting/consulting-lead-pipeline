@@ -25,6 +25,13 @@ var LeadColumns = []string{
 	"mode", "city", "main_stack", "posted", "url", "notes", "flags", "source", "market", "tier_rank", "status_rank",
 }
 
+// OtherRoleColumns is the "Other senior roles" tab header: the Leads columns
+// with the role track (staff, solutions, consulting) after the title.
+var OtherRoleColumns = []string{
+	"company", "title", "track", "tier", "role_score", "status", "level", "salary_lo", "salary_hi",
+	"mode", "city", "main_stack", "posted", "url", "notes", "flags", "source", "market", "tier_rank", "status_rank",
+}
+
 // CompanyRows builds one Companies row per scored assessment.
 func CompanyRows(scored []model.Scored, assessedOn time.Time) [][]any {
 	rows := make([][]any, 0, len(scored))
@@ -46,6 +53,16 @@ func CompanyRows(scored []model.Scored, assessedOn time.Time) [][]any {
 
 // LeadRows builds one Leads row per gated ad, with its role score.
 func LeadRows(gated []model.GateResult, roleScores []float64) [][]any {
+	return adRows(LeadColumns, gated, roleScores)
+}
+
+// OtherRoleRows builds one "Other senior roles" row per gated ad, with its
+// role score. Scoring and columns match Leads, plus the track.
+func OtherRoleRows(gated []model.GateResult, roleScores []float64) [][]any {
+	return adRows(OtherRoleColumns, gated, roleScores)
+}
+
+func adRows(cols []string, gated []model.GateResult, roleScores []float64) [][]any {
 	rows := make([][]any, 0, len(gated))
 	for i, g := range gated {
 		j, x := g.Job, g.X
@@ -57,13 +74,18 @@ func LeadRows(gated []model.GateResult, roleScores []float64) [][]any {
 		if !j.Posted.IsZero() {
 			posted = j.Posted.Format("2006-01-02")
 		}
-		rows = append(rows, ordered(LeadColumns, map[string]any{
+		track := g.Track
+		if track == "" {
+			track = "core"
+		}
+		v := map[string]any{
 			"market": j.Market, "posted": posted, "company": j.Company, "title": j.Title, "city": x.City,
 			"mode": x.Mode, "salary_lo": x.SalaryLoYear, "salary_hi": x.SalaryHiYear, "main_stack": x.MainStack,
 			"level": x.Level, "role_score": score, "flags": strings.Join(g.Flags, ", "), "url": j.URL,
-			"source": j.Source, "status": "new", "notes": "", "tier": g.Tier,
-			"tier_rank": tierRank(letter(LeadColumns, "tier")), "status_rank": statusRank(letter(LeadColumns, "status")),
-		}))
+			"source": j.Source, "status": "new", "notes": "", "tier": g.Tier, "track": track,
+			"tier_rank": tierRank(letter(cols, "tier")), "status_rank": statusRank(letter(cols, "status")),
+		}
+		rows = append(rows, ordered(cols, v))
 	}
 	return rows
 }

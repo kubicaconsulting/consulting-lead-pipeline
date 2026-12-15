@@ -17,6 +17,10 @@ func TestSalary(t *testing.T) {
 		{"Founded since 2019, we have 2020 customers", 0, 0, "unknown"},
 		{"144.340 € al año", 144340, 144340, "year"},
 		{"Rango salarial 50k - 62k", 50000, 62000, "year"},
+		{"€450/day", 450, 450, "day"},
+		{"Day rate: 400-550 EUR", 400, 550, "day"},
+		{"Tarifa diaria hasta 600€", 0, 600, "day"},
+		{"Salary 65k, per day we ship to prod", 65000, 65000, "year"},
 	}
 	for _, c := range cases {
 		lo, hi, p := Salary(c.in)
