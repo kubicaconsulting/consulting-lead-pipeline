@@ -27,6 +27,21 @@ type RoleTrack struct {
 	Name  string   `yaml:"name"`
 	Title []string `yaml:"title"`
 	Desc  []string `yaml:"desc"`
+	// SkipStackGate: ads on this track pass even when they name none of the
+	// target stacks (flag stack_not_required), because the role does not hinge
+	// on a programming language. An ad whose main stack is another tracked
+	// language is still excluded.
+	SkipStackGate bool `yaml:"skip_stack_gate"`
+}
+
+// TrackByName returns the role track called name, or nil for "core" or an unknown name.
+func (c *Config) TrackByName(name string) *RoleTrack {
+	for i := range c.RoleTracks {
+		if c.RoleTracks[i].Name == name {
+			return &c.RoleTracks[i]
+		}
+	}
+	return nil
 }
 
 // Config is global settings merged with one market profile.

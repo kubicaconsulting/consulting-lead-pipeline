@@ -87,7 +87,11 @@ func Run(jobs []model.Job, seen []model.SeenCompany, now time.Time, c *config.Co
 		}
 
 		if !stackOK(x, c) {
-			fail("stack")
+			if t := c.TrackByName(g.Track); t != nil && t.SkipStackGate && !otherMainStack(x, c) {
+				g.Flags = append(g.Flags, "stack_not_required")
+			} else {
+				fail("stack")
+			}
 		}
 
 		allowed, ok := c.Cities[x.City]
@@ -146,6 +150,12 @@ func stackOK(x model.Extracted, c *config.Config) bool {
 		return false
 	}
 	return x.MainStack == "mixed" || x.MainStack == "unknown" || slices.Contains(c.TargetStacks, x.MainStack)
+}
+
+// otherMainStack: the ad is mainly about a tracked stack that is not a target.
+// Untracked languages (Java, .NET) read as no stack.
+func otherMainStack(x model.Extracted, c *config.Config) bool {
+	return x.MainStack != "" && x.MainStack != "mixed" && x.MainStack != "unknown" && !slices.Contains(c.TargetStacks, x.MainStack)
 }
 
 // seenCompany matches the job's company against tracker rows by domain key,

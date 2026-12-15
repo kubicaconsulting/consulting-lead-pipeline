@@ -41,7 +41,7 @@ The columns you scan most come first (company, tier, score, status, outreach, re
 
 ## Other senior roles
 
-Ads for Staff/Principal Engineer, Solutions Architect/Engineer and consulting, freelance or fractional roles. They pass the same gates, get the same tier and role score, and their companies are assessed in the Companies tab like any other. Which ads land here is set by `role_tracks` in `config/global.yaml` (title patterns, plus description wording such as a day rate or a B2B contract for consulting); every other ad goes to Leads.
+Ads for Staff/Principal Engineer, Solutions Architect/Engineer and consulting, freelance or fractional roles. They pass the same gates (Solutions ads are exempt from the stack gate and flagged `stack_not_required`), get the same tier and role score, and their companies are assessed in the Companies tab like any other. Which ads land here is set by `role_tracks` in `config/global.yaml` (title patterns, plus description wording such as a day rate or a B2B contract for consulting); every other ad goes to Leads.
 
 `leadpipe rows --kind other` produces, in this order (A–T): company, title, track (`staff`, `solutions` or `consulting`), tier, role_score, status (*manual*), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden). Column U, `checked_on`, is written by the cleanup step. Frozen and sorted like Leads (by tier_rank, role_score, status_rank).
 

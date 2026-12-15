@@ -57,6 +57,12 @@ func TestGates(t *testing.T) {
 		{"based in flagged", func(j *model.Job) { j.Desc += " Debes residir en España." }, true, "", "based_in_wording"},
 		{"junior excluded", func(j *model.Job) { j.Title = "Junior Backend Engineer" }, false, "seniority", ""},
 		{"java only excluded", func(j *model.Job) { j.Title = "Senior Java Engineer"; j.Desc = "Spring Boot. Hybrid." }, false, "stack", ""},
+		{"solutions architect passes without a target stack", func(j *model.Job) {
+			j.Title = "Senior Solutions Architect"
+			j.Desc = "AWS, Kubernetes and API integrations with enterprise customers. Hybrid."
+		}, true, "", "stack_not_required"},
+		{"staff engineer still needs a target stack", func(j *model.Job) { j.Title = "Staff Engineer"; j.Desc = "Spring Boot. Hybrid." }, false, "stack", ""},
+		{"consulting still needs a target stack", func(j *model.Job) { j.Title = "Freelance Backend Consultant"; j.Desc = "Java and Spring. Hybrid." }, false, "stack", ""},
 		{"senior title but 3+ years excluded", func(j *model.Job) { j.Desc += " 3+ years of experience." }, false, "experience_below_min", ""},
 		{"10+ years flagged as preferred", func(j *model.Job) { j.Desc += " 10+ years of experience." }, true, "", "experience_10_plus"},
 		{"unknown level flagged", func(j *model.Job) { j.Title = "Backend Engineer" }, true, "", "level_unknown"},

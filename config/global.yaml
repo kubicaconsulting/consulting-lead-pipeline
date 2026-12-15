@@ -69,8 +69,10 @@ lead_title: ['\bstaff\b', '\bprincipal\b', '\blead\b', '\bl[ií]der\b', '\bhead 
 # instead of Leads, with the same gates, tier, role score, company assessment and
 # cleanup. Checked in order, first match wins; title patterns read the title,
 # desc patterns the description. An ad that matches none is "core" (Leads tab).
+# skip_stack_gate lets the track's ads pass without naming Go, Python or Node.js.
 role_tracks:
   - name: solutions
+    skip_stack_gate: true   # SA/SE ads ask for cloud, integration and customer skills, rarely a language
     title: ['solutions? (architect|engineer|consultant)', 'arquitect[oa] de soluciones', 'ingenier[oa] de soluciones', '\bpre-?sales\b', '\bpreventa\b', '\bsales engineer\b']
   - name: consulting
     title: ['\bconsultant\b', '\bconsultor', '\bfractional\b', '\binterim\b', '\bfreelancer?\b', '\bcontractor\b', '\baut[oó]nomo\b']
