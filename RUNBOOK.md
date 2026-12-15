@@ -16,16 +16,55 @@ Read `config/global.yaml` and `config/markets/$MARKET.yaml`. They hold the thres
 
 ## 2. Load tracker state
 
-- Read the Companies tab (`get_values`, `Companies!A2:W`) of the Lead Tracker sheet.
+- Read the Companies tab (`get_values`, `Companies!A2:X`) of the Lead Tracker sheet.
+- Read the Companies archive tab (`Companies archive!A2:X`), if it exists. See step 3.
 - Write `run/seen.json`: one `SeenCompany` per row of this market, with
   - `key`: the domain (column R) if present, else the company name (column A) passed through the same normalisation as `gate.Key`: lowercase, legal suffixes removed (SL, SA, Inc...), only letters kept;
   - `name`: the company name (column A) exactly as written, so ads without a domain still match;
   - `last_assessed`: column I, written as `YYYY-MM-DD`; convert it to RFC3339 midnight UTC (`2026-11-25T00:00:00Z`);
   - `role_urls`: column H, split by newline;
-  - `status`: column D. A company whose status is `closed` no longer exists (or no longer operates in the market): `leadpipe gate` excludes its ads with reason `company_closed`, and it is never assessed, contacted or drafted again. Its row stays as a record.
+  - `status`: column D. A company whose status is `closed` no longer exists (or no longer operates in the market): `leadpipe gate` excludes its ads with reason `company_closed`, and it is never assessed, contacted or drafted again. Step 3 moves its row to the Companies archive tab, where it stays as a record.
+- Add one `SeenCompany` per row of the Companies archive tab too, built the same way but with `status: "closed"`, so an archived company is never picked up again as new.
 - Read the Contacts tab (`Contacts!A2:N`) to know who has already been contacted or has opted out.
 
-## 3. Collect ads
+Write `run/seen.json` only after step 3, so it includes the companies archived in this run.
+
+## 3. Archive closed ads and companies
+
+Each run re-checks a rolling batch of the tracker and moves records that are confirmed gone to two archive tabs. Archived rows are kept whole, so the history stays and nothing is lost.
+
+**Archive tabs.** If they don't exist yet, create them with `update_spreadsheet` (`addSheet`) and write their header row:
+- `Companies archive`: columns A–U exactly as in Companies (company … market), then V `archived_on` (YYYY-MM-DD), W `archive_reason`, X `evidence` (URLs).
+- `Leads archive`: columns A–Q exactly as in Leads (company … market), then R `archived_on`, S `archive_reason`, T `evidence`.
+
+**Pick the batch.** Column X of Companies and column T of Leads hold `checked_on` (YYYY-MM-DD; blank means never checked).
+- Leads: the 15 rows with the oldest `checked_on` (blank first).
+- Companies: the 10 rows with the oldest `checked_on` (blank first).
+- Also every row whose status (Companies D, Leads E) is already `closed`: those are archived without a new check, with reason `marked closed`.
+
+**Check each record.** Archive only on positive evidence. A page that can't be fetched, a robots block, a timeout or a login wall proves nothing: leave the row and just update `checked_on`.
+- **Ad offline** (reason `ad_offline`): the ad's own page (Leads column M) says the job is closed, expired, no longer accepting applications, or returns 404/410 from the job site itself. For an Indeed short link (`to.indeed.com`), a redirect to a search page or a "job has expired" page counts. A missing ad in today's search results does not count.
+- **Company gone** (reason `company_gone`): a dated source shows the company was dissolved, liquidated, put into administration or bankruptcy, or shut down; or it closed its Spanish entity or office and no longer operates in Spain. The Spanish register (BORME), the company's own announcement or a news report all count. Being acquired does not count while the brand and the Spanish team still operate.
+- Spend at most about 2 lookups per lead and 3 per company.
+
+**Never move rows Mossaab is working on.** If the status is `watching`, `applied` or `interviewing`, don't move the row: add the flag `ad_offline` or `company_gone` to its flags column (Companies P, Leads O), set `checked_on`, and list it in the summary so he can decide. Rows with status `new`, `rejected`, `closed` or blank are moved.
+
+**Move a row.**
+1. Re-read the source row just before moving it and check that column A still names the same company (and, for Leads, that column M is the same URL), because rows shift after every sort.
+2. Append it to the archive tab with `append_values`: copy columns A–U (Companies) or A–Q (Leads) exactly as read, including status and notes, then `archived_on`, `archive_reason` and the evidence URLs. Copy values only; leave out the rank formulas (Companies V–W, Leads R–S).
+3. Delete the source row with `update_spreadsheet` (`deleteDimension`, ROWS). When deleting several rows of one tab, send them in one call ordered from the bottom row up, so earlier deletions don't shift later ones.
+
+**When a company is archived:**
+- Move its rows in Leads too (reason `company_gone`), subject to the same status rule.
+- Leave its Contacts rows as they are. Step 7 never drafts to an archived company.
+
+**When an ad is archived but its company stays,** remove that ad's URL from the company's `open_roles` (Companies H). Leave every other column of the company as it is.
+
+**Record the check.** For every row in the batch that stays, write today's date to `checked_on` (Companies X, Leads T). Write only that cell; don't rewrite the rest of the row.
+
+Never delete or edit anything in the Contacts tab or the Run log in this step.
+
+## 4. Collect ads
 
 For each source in the profile whose `tier` is allowed by the profile's `tier`:
 
@@ -47,14 +86,14 @@ Then normalise each file:
 ./leadpipe gate --market $MARKET --in run/jobs.json --seen run/seen.json --out-pass run/passed.json --out-excluded run/excluded.json
 ```
 
-## 4. Pick today's companies
+## 5. Pick today's companies
 
 1. **Companies from `run/passed.json`.** Group the jobs by `dedupe_key`; one company may have several jobs.
 2. **Top up.** If fewer than `daily_target` companies, run the profile's `discovery_queries` with WebSearch. Add companies that match the target profile (growing industry, fintech first, building or modernising platforms, established) and are not already in `run/seen.json`.
 3. **Order by tier.** Each job in `run/passed.json` has a `tier` estimated from the ad. Give each company its best job tier, then sort: Tier 3, Tier 2, unknown, Tier 1; within a tier, by the highest role score (`leadpipe rows --kind leads` shows it). Discovery companies count as unknown. Tier 1 companies are still assessed when slots remain: they are never skipped, only taken last.
 4. **Cap.** Take at most `daily_target` + 2 candidates, so a few that turn out unusable can be dropped.
 
-## 5. Assess
+## 6. Assess
 
 For each candidate, follow `prompts/assess_company.md` and append one `Assessment` object to `run/assessments.json`. Stop once `daily_target` companies have a full assessment.
 
@@ -68,11 +107,11 @@ Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Le
 
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
 - every column from A to U except D (`status`) and J (`notes`), which are yours;
-- leave V–W (rank formulas) as they are.
+- leave V–W (rank formulas) and X (`checked_on`) as they are.
 
 **Manual tiers.** The `tier` column (B) is a dropdown Mossaab can change by hand. Before assessing a company already in the sheet, read its B (`tier`) and Q (`tier_basis`) cells. If B differs from the number after `auto` in Q (for example B = `2`, Q = `auto 1: …`), the tier was set by hand: copy B into the assessment's `tier_override` field. The score then uses that tier, and Q becomes `manual; auto …`, so the override is kept on every later run. Never write a tier over a manual one by any other route.
 
-**Sort both tabs** after appending, so the best records come first. With `update_spreadsheet`, send one `sortRange` request per tab, on the data rows only (from row 2), every column:
+**Sort both tabs** after appending, so the best records come first. With `update_spreadsheet`, send one `sortRange` request per tab, on the data rows only (from row 2), every column (Companies A–X, Leads A–T, so `checked_on` moves with its row):
 - Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (C, index 2) descending, then `status_rank` (W, index 22) descending.
 - Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (D, index 3) descending, then `status_rank` (S, index 18) descending.
 
@@ -80,7 +119,7 @@ Send the sort as its own `update_spreadsheet` call, after the call that writes t
 
 Tier order is 3, 2, unknown, 1. Status order is interviewing, applied, watching, new, rejected, closed, so closed records sink within their tier and score.
 
-## 6. Contacts and drafts
+## 7. Contacts and drafts
 
 For each scored company with `outreach == true` (the threshold depends on its tier: see `pass_threshold_by_tier`):
 
@@ -90,31 +129,33 @@ For each scored company with `outreach == true` (the threshold depends on its ti
    - write `draft_link`, `cv_variant`, `drafted_on`;
    - set `outreach_status = drafted`.
 3. **Never draft for:**
-   - a company whose status (column D) is `closed`;
+   - a company whose status (column D) is `closed`, or that is in the Companies archive tab;
    - a contact with `opt_out = yes`;
    - a contact that already has a `draft_link`;
    - a company whose `local_entity` is `no`.
 
-## 7. Update outreach status
+## 8. Update outreach status
 
 - For every contact with `outreach_status` = `drafted` or `contacted`, search Gmail:
   - Sent, `to:<email> newer_than:60d`: a match means `contacted`;
   - Inbox, `from:<email>`: a match means `replied`.
 - Update column I only; leave every other column as it is.
 
-## 8. Log and report
+## 9. Log and report
 
-Append one Run log row: date, market, candidates, gated_pass, gated_excluded, assessed, passed_threshold, contacts_found, drafts, errors, apify_spend_usd, notes.
+Append one Run log row: date, market, candidates, gated_pass, gated_excluded, assessed, passed_threshold, contacts_found, drafts, errors, apify_spend_usd, notes. Start the notes with the cleanup counts, e.g. `Cleanup: 15 ads and 10 companies checked; archived 3 ads (ad_offline), 1 company (company_gone); flagged 1 (status applied).`
 
 Then end the run with a short summary as your reply in this session (do not email it):
 - how many companies were assessed and how many passed;
 - each passing company with its tier, score and the one-line reason;
 - a count of assessed companies by tier;
 - links to the new drafts, with a reminder that they are waiting for review and nothing was sent;
+- what the cleanup archived (each company or ad, with its reason) and any rows only flagged because Mossaab is working on them;
 - any errors, or sources that were skipped.
 
 ## Failure handling
 
 - **A connector call fails:** retry it once. If it still fails, skip that step, record it in `errors`, and keep going.
 - **`leadpipe` exits non-zero:** stop the run, log the error, and report it. Don't write partial rows.
+- **A row to move no longer matches** (column A or the ad URL changed after a re-read): skip it this run and log it. Never delete a row you haven't just re-read.
 - **Fewer than `daily_target` companies could be assessed:** say why in the Run log notes (no new ads, discovery exhausted, credit exhausted).

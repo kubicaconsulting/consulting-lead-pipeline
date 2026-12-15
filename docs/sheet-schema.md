@@ -11,7 +11,7 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | A | company | Company name |
 | B | tier | Dropdown: `1`, `2`, `3`, `unknown`, each with its own colour. The pay market the company benchmarks against. You can change it by hand; later runs keep your choice |
 | C | company_score | 0–100 |
-| D | status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed`. `closed` means the company no longer exists or no longer operates in the market: the row is kept, but the pipeline never assesses, contacts or drafts to it again (ads are excluded as `company_closed`) |
+| D | status | *manual*. Starts as `new`; then `watching`, `applied`, `interviewing`, `rejected`, `closed`. `closed` means the company no longer exists or no longer operates in the market: the next run moves the row to Companies archive, and the pipeline never assesses, contacts or drafts to it again (ads are excluded as `company_closed`) |
 | E | outreach | `yes` when score ≥ pass threshold, local entity is not `no` and sponsorship is not `none` |
 | F | industry_tier | `fintech`, `insurtech`, `travel`, `mobility`, `energy`, `healthtech`, `other_product`, `agency_outsourcing`, `unknown` |
 | G | reason | One line explaining the score |
@@ -31,14 +31,26 @@ The tracker is a native Google Sheet ("Lead Tracker") in the Drive folder "Spain
 | U | market | Market profile code (`es`) |
 | V | tier_rank | Hidden. Formula: 4 for Tier 3, 3 for Tier 2, 2 for unknown, 1 for Tier 1 |
 | W | status_rank | Hidden. Formula: interviewing 6, applied 5, watching 4, new (or blank) 3, rejected 2, closed 1 |
+| X | checked_on | YYYY-MM-DD of the last cleanup check (RUNBOOK step 3); blank = never checked |
 
 The columns you scan most come first (company, tier, score, status, outreach, reason); raw evidence (domain, website, sources, market) sits on the right. Columns A (company) and B (tier) are frozen. The tab is sorted after every run by tier_rank, then company_score, then status_rank, all descending.
 
 ## Leads
 
-`leadpipe rows --kind leads` produces, in this order (A–S): company, title, tier (estimated from that ad alone; same dropdown and colours as Companies), role_score, status (*manual*, starts `new`; `closed` when the ad is no longer online), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden sort keys, as on Companies). Columns A (company) and B (title) are frozen. Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
+`leadpipe rows --kind leads` produces, in this order (A–S): company, title, tier (estimated from that ad alone; same dropdown and colours as Companies), role_score, status (*manual*, starts `new`; set it to `closed` and the next run archives the row), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden sort keys, as on Companies). Column T, `checked_on`, is written by the cleanup step. Columns A (company) and B (title) are frozen. Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
 
 **Tier colours** (conditional formatting on Companies!B and Leads!C): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
+
+## Archive tabs
+
+Each run re-checks a rolling batch (15 ads, 10 companies, oldest `checked_on` first) and moves records that are confirmed gone out of the main tabs (RUNBOOK step 3). Nothing is deleted outright: the row is copied whole, status and notes included, and then removed from the main tab.
+
+- **Companies archive**: columns A–U as in Companies, then V `archived_on`, W `archive_reason` (`company_gone` or `marked closed`), X `evidence`. Archived companies count as seen, so they are never picked up again.
+- **Leads archive**: columns A–Q as in Leads, then R `archived_on`, S `archive_reason` (`ad_offline`, `company_gone` or `marked closed`), T `evidence`.
+- Rows whose status is `watching`, `applied` or `interviewing` are never moved. They get an `ad_offline` or `company_gone` flag instead, and you decide.
+- To restore a row, cut it from the archive back into its main tab and clear V–X (Companies) or R–T (Leads). Re-add the rank formulas in V–W (Companies) or R–S (Leads) by copying them from a neighbouring row.
+
+The Dashboard counts (Companies assessed, Leads collected) cover the main tabs only, so they drop when rows are archived.
 
 ## Contacts
 
