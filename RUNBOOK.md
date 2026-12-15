@@ -41,18 +41,22 @@ Each run re-checks a rolling batch of the tracker and moves records that are con
 - Leads: the 15 LinkedIn rows (column P = `linkedin`) with the oldest `checked_on` (blank first).
 - Companies: the 10 rows with the oldest `checked_on` (blank first).
 - Also every row whose status (Companies D, Leads E) is already `closed`: those are archived without a new check, with reason `marked closed`.
+- Also every Leads row that has aged out (below). That rule needs no lookup, so apply it to the whole Leads tab on every run, before picking the LinkedIn batch, so the feed check isn't spent on ads that are about to be archived anyway.
+
+**Age-out rule** (reason `aged_out`). An ad of any source whose `posted` date (Leads column L) is more than `ad_max_age_days` days before today (`config/global.yaml`, 30 by default) is archived, live or not. Evidence: `posted <YYYY-MM-DD>, over <N> days`. This is what clears Indeed ads and the agency and aggregator ads the feed can't settle.
 
 **Check each record.** Archive only on evidence. A page that can't be fetched, a robots block, a timeout or a login wall proves nothing: leave the row and just update `checked_on`. For LinkedIn ads, absence from the active-jobs feed counts as evidence, under the conditions below.
 - **Ad offline** (reason `ad_offline`). Job sites refuse automated page reads (LinkedIn's robots.txt blocks every `/jobs/view/` page), so check LinkedIn ads against the LinkedIn feed's list of active jobs instead:
   1. Take the batch's LinkedIn ads (Leads column P = `linkedin`). The job id is the number at the end of the URL in column M.
-  2. Call the LinkedIn source's Apify actor (`fantastic-jobs/advanced-linkedin-job-search-api`) once, with `timeRange: "6m"` (every job still active, up to six months old), `organizationSearch`: the batch's company names as written in Leads column A, `titleSearch`: the first five words of each ad title (drop characters such as `|` and `£`), `locationSearch: ["Spain"]`, `limit: 100`. Cap the spend of each call with `maxTotalChargeUsd` (0.6 for this call, 0.3 for each confirmation call below), check the remaining Apify credit first as in step 4, and add the cost to the run's `apify_spend_usd`.
+  2. Call the LinkedIn source's Apify actor (`fantastic-jobs/advanced-linkedin-job-search-api`) once, with `timeRange: "6m"` (every job still active, up to six months old), `organizationSearch`: the batch's company names as written in Leads column A, `titleSearch`: the first five words of each ad title (drop characters such as `|`, `£`, `–` and `/`), `locationSearch: ["Spain"]`, `limit: 100`. Cap the spend of each call with `maxTotalChargeUsd` (0.6 for this call, 0.15 for each confirmation call below), check the remaining Apify usage first as in step 4, and add the cost to the run's `apify_spend_usd`.
   3. Read back only `linkedin_id`, `organization` and `title`. An ad whose id is in the results is live.
-  4. Confirm every missing ad before archiving it, because a title or company name that matches differently can hide a live ad: call the actor once more for each company that has missing ads, with `organizationSearch` set to that company only, no `titleSearch`, `timeRange: "6m"`, `locationSearch: ["Spain"]`, `limit: 50`. The ad is `ad_offline` only when this second call returned at least one job for the company (so the name matched), fewer items than its `limit` (so the list is complete), and still doesn't contain the ad's id. Otherwise treat it as unknown. Evidence: `not in LinkedIn active-jobs feed (Apify runs <runId>, <runId>)`.
-  5. Indeed ads (`to.indeed.com` short links) can't be checked this way, and their pages can't be read either. Leave them, and don't set their `checked_on`, so they don't use up batch slots. Archive an Indeed ad only when its status is `closed`.
+  4. Confirm every missing ad before archiving it, because the batch call's title words can miss a live ad (on 15 Dec it missed Qida's, whose title has an en dash). Call the actor once more for each company that has missing ads, with `organizationSearch` set to that company only, `titleSearch` set to two or three role words from each of its missing ads (for example `Backend Engineer`, `Full Stack Engineer`, `Desarrollador Golang`; no punctuation), `timeRange: "6m"`, `locationSearch: ["Spain"]`, `limit: 20`. Don't list all of a company's jobs: a big employer can have hundreds, which costs about $0.26 a call and still comes back cut off.
+     The ad is `ad_offline` only when this call returned at least one job (so the company name and role words matched), fewer items than its `limit` (so the list is complete), and still doesn't contain the ad's id. Otherwise treat it as unknown: the age-out rule will clear it later. Evidence: `not in LinkedIn active-jobs feed (Apify runs <runId>, <runId>)`.
+  5. Indeed ads (`to.indeed.com` short links) can't be checked this way, and their pages can't be read either. Leave them out of the batch and don't set their `checked_on`. The age-out rule archives them.
 - **Company gone** (reason `company_gone`): a dated source shows the company was dissolved, liquidated, put into administration or bankruptcy, or shut down; or it closed its Spanish entity or office and no longer operates in Spain. The Spanish register (BORME), the company's own announcement or a news report all count. Being acquired does not count while the brand and the Spanish team still operate.
 - Spend at most about 3 lookups per company.
 
-**Never move rows Mossaab is working on.** If the status is `watching`, `applied` or `interviewing`, don't move the row: add the flag `ad_offline` or `company_gone` to its flags column (Companies P, Leads O), set `checked_on`, and list it in the summary so he can decide. Rows with status `new`, `rejected`, `closed` or blank are moved.
+**Never move rows Mossaab is working on.** If the status is `watching`, `applied` or `interviewing`, don't move the row: add the flag `ad_offline`, `aged_out` or `company_gone` to its flags column (Companies P, Leads O), set `checked_on`, and list it in the summary so he can decide. Rows with status `new`, `rejected`, `closed` or blank are moved.
 
 **Move a row.**
 1. Re-read the source row just before moving it and check that column A still names the same company (and, for Leads, that column M is the same URL), because rows shift after every sort.
@@ -80,7 +84,7 @@ For each source in the profile whose `tier` is allowed by the profile's `tier`:
     - fields: `id`, `source: "indeed"`, `title`, `company`, `location`, `city`, `url`, `desc`, `posted`, `salary_text`;
     - `work_mode` when stated.
 - **`via: apify`**:
-  - Check the remaining Apify credit first. If a run would exceed it, skip the source and note "apify credit exhausted" in the Run log.
+  - Check the remaining Apify usage first: the Starter plan's $19 monthly credit plus any pay-as-you-go headroom up to the usage limit set in Apify Console → Billing → Limits. If a run would exceed it, skip the source and note "apify credit exhausted" in the Run log.
   - Otherwise call the actor with `input` plus each query, then fetch the dataset items into `run/<name>.json`.
 
 Then normalise each file:
@@ -148,7 +152,7 @@ For each scored company with `outreach == true` (the threshold depends on its ti
 
 ## 9. Log and report
 
-Append one Run log row: date, market, candidates, gated_pass, gated_excluded, assessed, passed_threshold, contacts_found, drafts, errors, apify_spend_usd, notes. Start the notes with the cleanup counts, e.g. `Cleanup: 15 ads and 10 companies checked; archived 3 ads (ad_offline), 1 company (company_gone); flagged 1 (status applied).`
+Append one Run log row: date, market, candidates, gated_pass, gated_excluded, assessed, passed_threshold, contacts_found, drafts, errors, apify_spend_usd, notes. Start the notes with the cleanup counts, e.g. `Cleanup: 15 ads and 10 companies checked; archived 3 ads (ad_offline), 4 ads (aged_out), 1 company (company_gone); flagged 1 (status applied).`
 
 Then end the run with a short summary as your reply in this session (do not email it):
 - how many companies were assessed and how many passed;

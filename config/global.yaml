@@ -19,6 +19,7 @@ tier_scores:
   "unknown": 0.5
   "1": 0.3
 reassess_days: 60         # skip a company assessed within this window unless it posts a new matching role
+ad_max_age_days: 30       # cleanup archives an ad (any source) this many days after its posted date, unless its status is watching/applied/interviewing
 daily_target: 10          # companies fully assessed per run
 max_contacts: 3           # contacts per passing company
 senior_years: 5           # minimum years of experience: "5+ years" counts as senior; a stated minimum below this is excluded

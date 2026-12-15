@@ -70,6 +70,7 @@ type Config struct {
 	TierScores     map[string]float64 `yaml:"tier_scores"`            // tier -> sub-score (0..1) in company and role scores
 	TierThresholds map[string]float64 `yaml:"pass_threshold_by_tier"` // tier -> company score needed for outreach; missing = pass_threshold
 	ReassessDays   int                `yaml:"reassess_days"`
+	AdMaxAgeDays   int                `yaml:"ad_max_age_days"` // cleanup archives ads older than this (RUNBOOK step 3)
 	DailyTarget    int                `yaml:"daily_target"`
 	MaxContacts    int                `yaml:"max_contacts"`
 
