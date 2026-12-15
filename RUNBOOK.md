@@ -38,14 +38,19 @@ Each run re-checks a rolling batch of the tracker and moves records that are con
 - `Leads archive`: columns A–Q exactly as in Leads (company … market), then R `archived_on`, S `archive_reason`, T `evidence`.
 
 **Pick the batch.** Column X of Companies and column T of Leads hold `checked_on` (YYYY-MM-DD; blank means never checked).
-- Leads: the 15 rows with the oldest `checked_on` (blank first).
+- Leads: the 15 LinkedIn rows (column P = `linkedin`) with the oldest `checked_on` (blank first).
 - Companies: the 10 rows with the oldest `checked_on` (blank first).
 - Also every row whose status (Companies D, Leads E) is already `closed`: those are archived without a new check, with reason `marked closed`.
 
-**Check each record.** Archive only on positive evidence. A page that can't be fetched, a robots block, a timeout or a login wall proves nothing: leave the row and just update `checked_on`.
-- **Ad offline** (reason `ad_offline`): the ad's own page (Leads column M) says the job is closed, expired, no longer accepting applications, or returns 404/410 from the job site itself. For an Indeed short link (`to.indeed.com`), a redirect to a search page or a "job has expired" page counts. A missing ad in today's search results does not count.
+**Check each record.** Archive only on evidence. A page that can't be fetched, a robots block, a timeout or a login wall proves nothing: leave the row and just update `checked_on`. For LinkedIn ads, absence from the active-jobs feed counts as evidence, under the conditions below.
+- **Ad offline** (reason `ad_offline`). Job sites refuse automated page reads (LinkedIn's robots.txt blocks every `/jobs/view/` page), so check LinkedIn ads against the LinkedIn feed's list of active jobs instead:
+  1. Take the batch's LinkedIn ads (Leads column P = `linkedin`). The job id is the number at the end of the URL in column M.
+  2. Call the LinkedIn source's Apify actor (`fantastic-jobs/advanced-linkedin-job-search-api`) once, with `timeRange: "6m"` (every job still active, up to six months old), `organizationSearch`: the batch's company names as written in Leads column A, `titleSearch`: the first five words of each ad title (drop characters such as `|` and `£`), `locationSearch: ["Spain"]`, `limit: 100`. Cap the spend of each call with `maxTotalChargeUsd` (0.6 for this call, 0.3 for each confirmation call below), check the remaining Apify credit first as in step 4, and add the cost to the run's `apify_spend_usd`.
+  3. Read back only `linkedin_id`, `organization` and `title`. An ad whose id is in the results is live.
+  4. Confirm every missing ad before archiving it, because a title or company name that matches differently can hide a live ad: call the actor once more for each company that has missing ads, with `organizationSearch` set to that company only, no `titleSearch`, `timeRange: "6m"`, `locationSearch: ["Spain"]`, `limit: 50`. The ad is `ad_offline` only when this second call returned at least one job for the company (so the name matched), fewer items than its `limit` (so the list is complete), and still doesn't contain the ad's id. Otherwise treat it as unknown. Evidence: `not in LinkedIn active-jobs feed (Apify runs <runId>, <runId>)`.
+  5. Indeed ads (`to.indeed.com` short links) can't be checked this way, and their pages can't be read either. Leave them, and don't set their `checked_on`, so they don't use up batch slots. Archive an Indeed ad only when its status is `closed`.
 - **Company gone** (reason `company_gone`): a dated source shows the company was dissolved, liquidated, put into administration or bankruptcy, or shut down; or it closed its Spanish entity or office and no longer operates in Spain. The Spanish register (BORME), the company's own announcement or a news report all count. Being acquired does not count while the brand and the Spanish team still operate.
-- Spend at most about 2 lookups per lead and 3 per company.
+- Spend at most about 3 lookups per company.
 
 **Never move rows Mossaab is working on.** If the status is `watching`, `applied` or `interviewing`, don't move the row: add the flag `ad_offline` or `company_gone` to its flags column (Companies P, Leads O), set `checked_on`, and list it in the summary so he can decide. Rows with status `new`, `rejected`, `closed` or blank are moved.
 
