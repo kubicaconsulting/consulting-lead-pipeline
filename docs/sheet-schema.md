@@ -43,11 +43,11 @@ The columns you scan most come first (company, tier, score, status, outreach, re
 
 ## Archive tabs
 
-Each run re-checks a rolling batch (15 LinkedIn ads against the LinkedIn feed's active-jobs list, 10 companies by web research, oldest `checked_on` first; Indeed ads are archived only when you mark them `closed`) and moves records that are confirmed gone out of the main tabs (RUNBOOK step 3). Nothing is deleted outright: the row is copied whole, status and notes included, and then removed from the main tab.
+Each run re-checks a rolling batch (15 LinkedIn ads against the LinkedIn feed's active-jobs list, 10 companies by web research, oldest `checked_on` first), and archives every ad posted more than `ad_max_age_days` (30) days ago and moves records that are confirmed gone out of the main tabs (RUNBOOK step 3). Nothing is deleted outright: the row is copied whole, status and notes included, and then removed from the main tab.
 
 - **Companies archive**: columns A–U as in Companies, then V `archived_on`, W `archive_reason` (`company_gone` or `marked closed`), X `evidence`. Archived companies count as seen, so they are never picked up again.
-- **Leads archive**: columns A–Q as in Leads, then R `archived_on`, S `archive_reason` (`ad_offline`, `company_gone` or `marked closed`), T `evidence`.
-- Rows whose status is `watching`, `applied` or `interviewing` are never moved. They get an `ad_offline` or `company_gone` flag instead, and you decide.
+- **Leads archive**: columns A–Q as in Leads, then R `archived_on`, S `archive_reason` (`ad_offline`, `aged_out`, `company_gone` or `marked closed`), T `evidence`.
+- Rows whose status is `watching`, `applied` or `interviewing` are never moved. They get an `ad_offline`, `aged_out` or `company_gone` flag instead, and you decide.
 - To restore a row, cut it from the archive back into its main tab and clear V–X (Companies) or R–T (Leads). Re-add the rank formulas in V–W (Companies) or R–S (Leads) by copying them from a neighbouring row.
 
 The Dashboard counts (Companies assessed, Leads collected) cover the main tabs only, so they drop when rows are archived.
