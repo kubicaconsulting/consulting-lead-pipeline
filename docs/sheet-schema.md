@@ -43,7 +43,7 @@ The columns you scan most come first (company, tier, score, status, outreach, re
 
 ## Archive tabs
 
-Each run re-checks a rolling batch (15 ads, 10 companies, oldest `checked_on` first) and moves records that are confirmed gone out of the main tabs (RUNBOOK step 3). Nothing is deleted outright: the row is copied whole, status and notes included, and then removed from the main tab.
+Each run re-checks a rolling batch (15 LinkedIn ads against the LinkedIn feed's active-jobs list, 10 companies by web research, oldest `checked_on` first; Indeed ads are archived only when you mark them `closed`) and moves records that are confirmed gone out of the main tabs (RUNBOOK step 3). Nothing is deleted outright: the row is copied whole, status and notes included, and then removed from the main tab.
 
 - **Companies archive**: columns A–U as in Companies, then V `archived_on`, W `archive_reason` (`company_gone` or `marked closed`), X `evidence`. Archived companies count as seen, so they are never picked up again.
 - **Leads archive**: columns A–Q as in Leads, then R `archived_on`, S `archive_reason` (`ad_offline`, `company_gone` or `marked closed`), T `evidence`.
