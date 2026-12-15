@@ -39,7 +39,15 @@ The columns you scan most come first (company, tier, score, status, outreach, re
 
 `leadpipe rows --kind leads` produces, in this order (A–S): company, title, tier (estimated from that ad alone; same dropdown and colours as Companies), role_score, status (*manual*, starts `new`; set it to `closed` and the next run archives the row), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden sort keys, as on Companies). Column T, `checked_on`, is written by the cleanup step. Columns A (company) and B (title) are frozen. Sorted after every run by tier_rank, then role_score, then status_rank, all descending.
 
-**Tier colours** (conditional formatting on Companies!B and Leads!C): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
+## Other senior roles
+
+Ads for Staff/Principal Engineer, Solutions Architect/Engineer and consulting, freelance or fractional roles. They pass the same gates, get the same tier and role score, and their companies are assessed in the Companies tab like any other. Which ads land here is set by `role_tracks` in `config/global.yaml` (title patterns, plus description wording such as a day rate or a B2B contract for consulting); every other ad goes to Leads.
+
+`leadpipe rows --kind other` produces, in this order (A–T): company, title, track (`staff`, `solutions` or `consulting`), tier, role_score, status (*manual*), level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes (*manual*), flags, source, market, tier_rank and status_rank (hidden). Column U, `checked_on`, is written by the cleanup step. Frozen and sorted like Leads (by tier_rank, role_score, status_rank).
+
+Day rates are turned into a yearly figure at 220 working days (flag `salary_daily`), so a consulting ad meets the same €56k floor and tier thresholds as a salaried one: the floor works out at about €255 a day.
+
+**Tier colours** (conditional formatting on Companies!B, Leads!C and Other senior roles!D): Tier 3 green `#B7E1CD`, Tier 2 blue `#C9DAF8`, Tier 1 orange `#FCE5CD`, unknown grey `#EFEFEF`.
 
 ## Archive tabs
 
@@ -47,6 +55,7 @@ Each run re-checks a rolling batch (15 LinkedIn ads against the LinkedIn feed's 
 
 - **Companies archive**: columns A–U as in Companies, then V `archived_on`, W `archive_reason` (`company_gone` or `marked closed`), X `evidence`. Archived companies count as seen, so they are never picked up again.
 - **Leads archive**: columns A–Q as in Leads, then R `archived_on`, S `archive_reason` (`ad_offline`, `aged_out`, `company_gone` or `marked closed`), T `evidence`.
+- **Other senior roles archive**: columns A–R as in Other senior roles, then S `archived_on`, T `archive_reason` (same reasons as Leads), U `evidence`.
 - Rows whose status is `watching`, `applied` or `interviewing` are never moved. They get an `ad_offline`, `aged_out` or `company_gone` flag instead, and you decide.
 - To restore a row, cut it from the archive back into its main tab and clear V–X (Companies) or R–T (Leads). Re-add the rank formulas in V–W (Companies) or R–S (Leads) by copying them from a neighbouring row.
 
@@ -74,7 +83,7 @@ Set up once (Google Sheets syntax). Formulas use whole columns, because appendin
 
 | Cell | Content |
 |---|---|
-| A6:A14 | Labels: Companies assessed, Passing (outreach = yes), Average company score, Leads collected, Drafts waiting for review, Contacted, Replied, Passing in Tier 2 or 3, Leads in Tier 2 or 3 |
+| A6:A15 | Labels: Companies assessed, Passing (outreach = yes), Average company score, Leads collected, Drafts waiting for review, Contacted, Replied, Passing in Tier 2 or 3, Leads in Tier 2 or 3, Other senior roles collected |
 | B6 | `=COUNTA(Companies!A:A)-1` |
 | B7 | `=COUNTIF(Companies!E:E,"yes")` |
 | B8 | `=IFERROR(AVERAGE(Companies!C:C),0)` |
@@ -82,6 +91,7 @@ Set up once (Google Sheets syntax). Formulas use whole columns, because appendin
 | B10–B12 | `=COUNTIF(Contacts!I:I,"drafted")`, `"contacted"`, `"replied"` |
 | B13 | `=SUMPRODUCT((Companies!E2:E="yes")*((TO_TEXT(Companies!B2:B)="2")+(TO_TEXT(Companies!B2:B)="3")))` |
 | B14 | `=SUMPRODUCT((Leads!A2:A<>"")*((TO_TEXT(Leads!C2:C)="2")+(TO_TEXT(Leads!C2:C)="3")))` |
+| B15 | `=COUNTA('Other senior roles'!A:A)-1` (add once the tab exists) |
 | D6 | Companies by status: `QUERY({Companies!A2:A,Companies!D2:D},"select Col2, count(Col1) where Col1 is not null group by Col2 …")` |
 | G5 | Companies by tier (count, outreach, average score), built from Companies B, A, C and E |
 | A17 | Recent runs: last 7 rows of Run log |

@@ -53,6 +53,7 @@ type GateResult struct {
 	Reasons   []string  `json:"reasons"`
 	Flags     []string  `json:"flags"`
 	DedupeKey string    `json:"dedupe_key"`
+	Track     string    `json:"track"`      // core (Leads tab) or a Config.RoleTracks name (Other senior roles tab)
 	Tier      string    `json:"tier"`       // 1|2|3|unknown, estimated from this ad alone
 	TierBasis string    `json:"tier_basis"` // "auto 2: …" or "insufficient: …": the signals that decided it
 }
@@ -98,3 +99,6 @@ type SeenCompany struct {
 	RoleURLs     []string  `json:"role_urls"`
 	Status       string    `json:"status,omitempty"` // tracker status (Companies column D); "closed" = no longer exists, never contact
 }
+
+// Core reports whether the ad belongs on the Leads tab rather than Other senior roles.
+func (g GateResult) Core() bool { return g.Track == "" || g.Track == "core" }

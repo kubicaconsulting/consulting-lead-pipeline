@@ -36,6 +36,9 @@ Each run re-checks a rolling batch of the tracker and moves records that are con
 **Archive tabs.** If they don't exist yet, create them with `update_spreadsheet` (`addSheet`) and write their header row:
 - `Companies archive`: columns A–U exactly as in Companies (company … market), then V `archived_on` (YYYY-MM-DD), W `archive_reason`, X `evidence` (URLs).
 - `Leads archive`: columns A–Q exactly as in Leads (company … market), then R `archived_on`, S `archive_reason`, T `evidence`.
+- `Other senior roles archive`: columns A–R exactly as in Other senior roles (company … market), then S `archived_on`, T `archive_reason`, U `evidence`.
+
+**Other senior roles tab.** Staff, Solutions Architect/Engineer and consulting/fractional ads live in their own tab, `Other senior roles` (see `docs/sheet-schema.md`). It follows every rule of the Leads tab in this step. Its columns sit one to the right of Leads from `tier` on, because column C holds `track`: status F, posted M, url N, flags P, source Q, `checked_on` U. Wherever this step says Leads, apply the same rule to this tab with these letters, and archive its rows to `Other senior roles archive`. The LinkedIn batch of 15 is shared: pick the 15 oldest `checked_on` LinkedIn rows across both tabs, so the feed check costs no more.
 
 **Pick the batch.** Column X of Companies and column T of Leads hold `checked_on` (YYYY-MM-DD; blank means never checked).
 - Leads: the 15 LinkedIn rows (column P = `linkedin`) with the oldest `checked_on` (blank first).
@@ -64,7 +67,7 @@ Each run re-checks a rolling batch of the tracker and moves records that are con
 3. Delete the source row with `update_spreadsheet` (`deleteDimension`, ROWS). When deleting several rows of one tab, send them in one call ordered from the bottom row up, so earlier deletions don't shift later ones.
 
 **When a company is archived:**
-- Move its rows in Leads too (reason `company_gone`), subject to the same status rule.
+- Move its rows in Leads and in Other senior roles too (reason `company_gone`), subject to the same status rule.
 - Leave its Contacts rows as they are. Step 7 never drafts to an archived company.
 
 **When an ad is archived but its company stays,** remove that ad's URL from the company's `open_roles` (Companies H). Leave every other column of the company as it is.
@@ -110,9 +113,17 @@ For each candidate, follow `prompts/assess_company.md` and append one `Assessmen
 ./leadpipe score --market $MARKET --in run/assessments.json --ads run/passed.json --out run/scored.json   # tier_override, if any, comes from the sheet (see Manual tiers)
 ./leadpipe rows  --market $MARKET --kind companies --in run/scored.json --out run/company_rows.json
 ./leadpipe rows  --market $MARKET --kind leads     --in run/passed.json --out run/lead_rows.json
+./leadpipe rows  --market $MARKET --kind other     --in run/passed.json --out run/other_rows.json
 ```
 
-Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Leads!A1` with `append_values`.
+`--kind leads` keeps the core ads (track `core`); `--kind other` keeps the Staff, Solutions and consulting ads (track `staff`, `solutions`, `consulting`, set by `role_tracks` in `config/global.yaml`). Each ad lands in exactly one of the two files. Both get the same gates, tier and role score, and their companies are assessed and scored in the Companies tab like any other.
+
+Append `run/company_rows.json` to `Companies!A1`, `run/lead_rows.json` to `Leads!A1` and `run/other_rows.json` to `'Other senior roles'!A1` with `append_values`.
+
+**Create the Other senior roles tab** the first time it is needed, before appending, if it doesn't exist:
+1. `update_spreadsheet` with `addSheet` (title `Other senior roles`); note the `sheetId` it returns.
+2. Write the header row (`OtherRoleColumns` in `internal/sheet/rows.go`, then `checked_on` in U): company, title, track, tier, role_score, status, level, salary_lo, salary_hi, mode, city, main_stack, posted, url, notes, flags, source, market, tier_rank, status_rank, checked_on.
+3. In the same `update_spreadsheet` call as needed: freeze rows 1 and columns A–B; hide S–T; a dropdown on D (`1`, `2`, `3`, `unknown`) and on F (`new`, `watching`, `applied`, `interviewing`, `rejected`, `closed`), matching the Leads tab; and the tier colours on D (Tier 3 `#B7E1CD`, Tier 2 `#C9DAF8`, Tier 1 `#FCE5CD`, unknown `#EFEFEF`).
 
 **If a company is already in the sheet** (it posted a new role), update its row in place instead of appending a new one:
 - every column from A to U except D (`status`) and J (`notes`), which are yours;
@@ -123,6 +134,7 @@ Append `run/company_rows.json` to `Companies!A1` and `run/lead_rows.json` to `Le
 **Sort both tabs** after appending, so the best records come first. With `update_spreadsheet`, send one `sortRange` request per tab, on the data rows only (from row 2), every column (Companies A–X, Leads A–T, so `checked_on` moves with its row):
 - Companies (sheetId 1): by `tier_rank` (column V, index 21) descending, then `company_score` (C, index 2) descending, then `status_rank` (W, index 22) descending.
 - Leads (sheetId 3): by `tier_rank` (R, index 17) descending, then `role_score` (D, index 3) descending, then `status_rank` (S, index 18) descending.
+- Other senior roles (its `sheetId` from the spreadsheet metadata), every column A–U: by `tier_rank` (S, index 18) descending, then `role_score` (E, index 4) descending, then `status_rank` (T, index 19) descending.
 
 Send the sort as its own `update_spreadsheet` call, after the call that writes the rows: in the same batch the new rank formulas have not calculated yet, so the sort falls back to score order.
 
@@ -156,6 +168,7 @@ Append one Run log row: date, market, candidates, gated_pass, gated_excluded, as
 
 Then end the run with a short summary as your reply in this session (do not email it):
 - how many companies were assessed and how many passed;
+- how many ads went to Leads and how many to Other senior roles, by track (staff, solutions, consulting);
 - each passing company with its tier, score and the one-line reason;
 - a count of assessed companies by tier;
 - links to the new drafts, with a reminder that they are waiting for review and nothing was sent;

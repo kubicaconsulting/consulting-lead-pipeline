@@ -164,3 +164,36 @@ func TestYearsRequired(t *testing.T) {
 		}
 	}
 }
+
+func TestTrack(t *testing.T) {
+	c := cfg(t)
+	cases := []struct{ title, desc, want string }{
+		{"Senior Backend Engineer", "Go services at scale", "core"},
+		{"Backend Architect", "", "core"},
+		{"Staff Engineer", "", "staff"},
+		{"Staff Backend Engineer, Payments", "", "staff"},
+		{"Principal Software Engineer", "", "staff"},
+		{"Solutions Architect, EMEA", "", "solutions"},
+		{"Senior Solutions Engineer", "", "solutions"},
+		{"Arquitecto de Soluciones Cloud", "", "solutions"},
+		{"Staff Solutions Architect", "", "solutions"},
+		{"Fractional CTO", "", "consulting"},
+		{"Senior Backend Consultant", "", "consulting"},
+		{"Freelance Golang Developer", "", "consulting"},
+		{"Senior Python Developer", "6-month B2B contract, day rate based on experience", "consulting"},
+		{"Senior Backend Engineer", "We value our staff and offer a contract with benefits", "core"},
+	}
+	for _, k := range cases {
+		if got := Track(model.Job{Title: k.title, Desc: k.desc}, c); got != k.want {
+			t.Errorf("Track(%q, %q) = %q, want %q", k.title, k.desc, got, k.want)
+		}
+	}
+}
+
+func TestDayRateMeetsYearlyFloor(t *testing.T) {
+	c := cfg(t)
+	x := Run(model.Job{Title: "Freelance Go Developer", SalaryText: "€400 - €500 per day"}, c)
+	if x.SalaryLoYear != 400*DaysPerYear || x.SalaryHiYear != 500*DaysPerYear || !slices.Contains(x.Flags, "salary_daily") {
+		t.Errorf("day rate = %v-%v flags %v", x.SalaryLoYear, x.SalaryHiYear, x.Flags)
+	}
+}

@@ -100,3 +100,24 @@ func TestCLIUnknownMarket(t *testing.T) {
 		t.Errorf("exit %d, out %q", code, out)
 	}
 }
+
+func TestCLIRowsSplitByTrack(t *testing.T) {
+	bin, dir := build(t), t.TempDir()
+	p := func(n string) string { return filepath.Join(dir, n) }
+	passed := `[{"job":{"title":"Senior Go Engineer","company":"A","url":"a"},"extracted":{},"track":"core","tier":"2"},
+{"job":{"title":"Staff Engineer","company":"B","url":"b"},"extracted":{},"track":"staff","tier":"3"},
+{"job":{"title":"Fractional CTO","company":"C","url":"c"},"extracted":{},"track":"consulting","tier":"unknown"},
+{"job":{"title":"Backend Engineer","company":"D","url":"d"},"extracted":{},"tier":"1"}]`
+	os.WriteFile(p("passed.json"), []byte(passed), 0o644)
+	for _, k := range []string{"leads", "other"} {
+		if out, code := run(t, bin, "rows", "--kind", k, "--in", p("passed.json"), "--out", p(k+".json")); code != 0 {
+			t.Fatalf("rows %s: exit %d\n%s", k, code, out)
+		}
+	}
+	if n := count(t, p("leads.json")); n != 2 {
+		t.Errorf("leads rows = %d, want 2 (core and untracked)", n)
+	}
+	if n := count(t, p("other.json")); n != 2 {
+		t.Errorf("other rows = %d, want 2 (staff and consulting)", n)
+	}
+}

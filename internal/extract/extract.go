@@ -86,7 +86,7 @@ func Run(j model.Job, c *config.Config) model.Extracted {
 		if period == "unknown" {
 			lo, hi, period = salaryFromDesc(j.Desc)
 		}
-	} else if period != "year" && period != "month" && period != "hour" {
+	} else if period != "year" && period != "month" && period != "hour" && period != "day" {
 		period = guessPeriod(max(lo, hi))
 	}
 	switch period {
@@ -96,9 +96,24 @@ func Run(j model.Job, c *config.Config) model.Extracted {
 	case "hour":
 		lo, hi = lo*1760, hi*1760
 		x.Flags = append(x.Flags, "salary_hourly")
+	case "day":
+		lo, hi = lo*DaysPerYear, hi*DaysPerYear
+		x.Flags = append(x.Flags, "salary_daily")
 	}
 	x.SalaryLoYear, x.SalaryHiYear = lo, hi
 	return x
+}
+
+// Track names the role track of an ad: the first Config.RoleTracks entry whose
+// title patterns match the title or whose desc patterns match the description,
+// else "core".
+func Track(j model.Job, c *config.Config) string {
+	for _, t := range c.RoleTracks {
+		if matchAny(j.Title, t.Title) || matchAny(j.Desc, t.Desc) {
+			return t.Name
+		}
+	}
+	return "core"
 }
 
 func level(title, desc string, c *config.Config) string {

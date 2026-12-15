@@ -62,14 +62,14 @@ sources:
     kind: generic
     via: indeed_connector
     tier: free
-    queries: ["senior backend engineer", "senior golang developer", "senior python developer", "senior node.js developer", "backend tech lead"]
+    queries: ["senior backend engineer", "senior golang developer", "senior python developer", "senior node.js developer", "backend tech lead", "staff engineer", "solutions architect", "solutions engineer", "backend consultant freelance", "fractional cto"]
     input: {country: es, locations: ["Barcelona", "Spain remote"]}
   - name: LinkedIn (Apify)
     kind: linkedin
     via: apify
     actor: fantastic-jobs/advanced-linkedin-job-search-api
     tier: free
-    queries: ["senior backend", "golang", "python backend", "node.js backend", "tech lead backend"]
+    queries: ["senior backend", "golang", "python backend", "node.js backend", "tech lead backend", "staff engineer", "solutions architect", "solutions engineer", "backend freelance"]
     input: {locationSearch: ["Spain"], timeRange: "24h", limit: 40, descriptionType: text}
   - name: Tecnoempleo (Apify)
     kind: tecnoempleo

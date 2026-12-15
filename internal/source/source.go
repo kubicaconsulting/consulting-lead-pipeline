@@ -138,6 +138,8 @@ func period(s string) string {
 		return "month"
 	case strings.Contains(s, "hour"), strings.Contains(s, "hora"):
 		return "hour"
+	case strings.Contains(s, "day"), strings.Contains(s, "día"), strings.Contains(s, "dia"):
+		return "day"
 	case s == "":
 		return ""
 	}

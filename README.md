@@ -75,6 +75,8 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 
 **Cleanup.** Each run re-checks a rolling batch of tracked ads and companies. Ads that are no longer online (checked against the LinkedIn feed's active-jobs list), ads posted more than 30 days ago, and companies that no longer exist (or no longer operate in Spain) move to the `Leads archive` and `Companies archive` tabs, with the reason and evidence. Rows you are working on (`watching`, `applied`, `interviewing`) are only flagged, never moved. Set a status to `closed` yourself and the next run archives that row too.
 
+**Other senior roles.** Staff/Principal Engineer, Solutions Architect/Engineer and consulting, freelance or fractional ads go to their own tab, `Other senior roles`, with a `track` column (`staff`, `solutions`, `consulting`). They pass the same hard gates, get the same tier and role score, their companies are assessed and scored in Companies like any other, and the same cleanup checks and archives them. Day rates count at 220 working days a year, so the €56k floor is about €255 a day. The routing patterns are `role_tracks` in `config/global.yaml`.
+
 **Flags to check by hand.** `hollow_title`: a Lead/Staff title on a maintenance-only role with no seniority signals in the ad.
 
 **Outreach drafts never mention money**: no salary, range or rate.

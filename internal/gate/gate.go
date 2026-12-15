@@ -54,7 +54,7 @@ func Same(a, b string) bool {
 // keep only the job with the longest description.
 func Run(jobs []model.Job, seen []model.SeenCompany, now time.Time, c *config.Config) (passed, excluded []model.GateResult) {
 	for _, j := range dedupeBatch(jobs) {
-		g := model.GateResult{Job: j, X: extract.Run(j, c), DedupeKey: Key(j.Company, j.CompanyDomain), Reasons: []string{}}
+		g := model.GateResult{Job: j, X: extract.Run(j, c), DedupeKey: Key(j.Company, j.CompanyDomain), Track: extract.Track(j, c), Reasons: []string{}}
 		g.Flags = append([]string{}, g.X.Flags...)
 		fail := func(r string) {
 			if len(g.Reasons) == 0 {
