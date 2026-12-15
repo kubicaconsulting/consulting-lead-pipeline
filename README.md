@@ -73,6 +73,8 @@ Nothing is ever sent automatically. Outreach stops at Gmail drafts, which I revi
 
 **Role score (ranks ads).** Tier 40, scope 35, level 25. Salary has no factor of its own: it is one of the tier's signals, and the €56k floor stays a hard gate. Scope adds up the ad's wording: a rebuild or migration (0.35), scale stated in figures or as high traffic (0.20), owning standards or architecture decisions (0.20), Staff/Principal peers or an IC track (0.25), and removes 0.30 for maintenance-only wording.
 
+**Cleanup.** Each run re-checks a rolling batch of tracked ads and companies. Ads that are no longer online and companies that no longer exist (or no longer operate in Spain) move to the `Leads archive` and `Companies archive` tabs, with the reason and evidence. Rows you are working on (`watching`, `applied`, `interviewing`) are only flagged, never moved. Set a status to `closed` yourself and the next run archives that row too.
+
 **Flags to check by hand.** `hollow_title`: a Lead/Staff title on a maintenance-only role with no seniority signals in the ad.
 
 **Outreach drafts never mention money**: no salary, range or rate.
